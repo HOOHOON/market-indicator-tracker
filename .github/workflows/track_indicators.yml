@@ -1,0 +1,41 @@
+name: 지표추적자 실시간 수집 & 텔레그램 보고
+
+on:
+  # GitHub Actions 자체 schedule(cron)은 지연이 발생할 수 있어
+  # 주식 포트폴리오와 동일하게 workflow_dispatch + 외부 크론(cron-job.org 등)으로 정시 호출합니다.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: track-indicators
+  cancel-in-progress: false
+
+jobs:
+  track_indicators:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v4
+
+      - name: 파이썬 환경 설정
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 25개 지표 실시간 수집 · 분석 & 텔레그램 리포트 전송
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python indicator_tracker.py
+
+      - name: 대시보드 데이터(indicator_data) 자동 커밋 및 푸시
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action Bot"
+          git add indicator_data.json
+          if [ -f indicator_data.js ]; then git add indicator_data.js; fi
+          git diff --staged --quiet || (git commit -m "Auto update indicator_data [skip ci]" && git push)
