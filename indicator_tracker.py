@@ -352,6 +352,22 @@ def fetch_investor_flows(market_type="KOSPI", bizdate="", total_days=240):
     # 알상무 최상의 수급 조합 체크: 외국인 순매수 + 개인 순매도
     ideal_combo = bool(latest_week and latest_week["foreign"] > 0 and latest_week["retail"] < 0)
 
+    # 수급 차트 전용 1줄 해석 & 행동 방향
+    wk_f = (latest_week or {}).get("foreign", 0.0)
+    wk_ma4 = (latest_week or {}).get("foreign_ma4") or 0.0
+    if above_ma4 and wk_f > 0:
+        flow_comment = f"외국인 주간 순매수({wk_f/10000:+.2f}조)가 4주 이평선({wk_ma4/10000:+.2f}조) 상회{' + 개인 순매도(최상 수급)' if ideal_combo else ''}."
+        flow_action = "숏·곱버스 뷰 즉시 철회 · 4주선 위 유지되는 동안 조정 시 분할매수 대응 (4주선 하향 이탈 시 비중 축소)."
+    elif streak_days >= 3:
+        flow_comment = f"외국인 {streak_days}영업일 연속 순매수(최근 5일 {last5_foreign/10000:+.2f}조)로 수급 개선 시도."
+        flow_action = "4주 이평선 상향 돌파 및 5일 연속 순매수 달성 여부 주시 → 돌파 시 현금 20~30% 선투입 검토."
+    elif wk_f < -30000:
+        flow_comment = f"외국인 주간 대규모 순매도({wk_f/10000:+.2f}조) 및 4주 이평선 하회 — 수급 이탈 뚜렷."
+        flow_action = "신규 매수 중단 · 반등 시 현금 비중 확대 및 외인 매도 진정(4주선 접근)까지 관망."
+    else:
+        flow_comment = f"외국인 주간 {wk_f/10000:+.2f}조(4주선 {wk_ma4/10000:+.2f}조)로 방향성 탐색 중."
+        flow_action = "성급한 방향 베팅 자제 · 외인 4주선 상향 돌파 확인 후 진입."
+
     return {
         "market": market_type,
         "latest_day": latest_day,
@@ -363,6 +379,8 @@ def fetch_investor_flows(market_type="KOSPI", bizdate="", total_days=240):
         "last5_foreign": last5_foreign,
         "last5_retail": last5_retail,
         "last5_inst": last5_inst,
+        "comment": flow_comment,
+        "action": flow_action,
         "daily": daily[-120:],
         "weekly": weekly[-52:],
     }
@@ -644,10 +662,11 @@ def analyze_indicator(meta, daily_bars, weekly_bars, d_tech, w_tech, thresholds,
         if cur_w["high"] <= prev_w["high"] and cur_w["low"] >= prev_w["low"] and (prev_w["high"] > prev_w["low"]):
             inside_bar_w = True
 
-    # --- 알상무 스타일 지표별 맞춤 진단 & 배지 생성 ---
+    # --- 알상무 스타일 지표별 맞춤 진단 & 배지·행동방향 생성 ---
     badges = []
     status = "NEUTRAL"  # BULL, NEUTRAL, WATCH, BEAR, ALERT
     comment = ""
+    action = ""
 
     settle_days = int(thresholds.get("ma20_settle_days", 3))
     conv_lim = float(thresholds.get("ma_convergence_pct", 1.8))
@@ -682,40 +701,53 @@ def analyze_indicator(meta, daily_bars, weekly_bars, d_tech, w_tech, thresholds,
         if inside_bar_w:
             badges.append("전봉 갇힘")
 
-        # 상태 판정
+        # 상태 & 행동방향 판정
         if above_60w is True and ma20_streak >= settle_days and not reverse_aligned_d:
             status = "BULL"
             comment = f"60주선 위 강세 레짐 + 20일선 {ma20_streak}영업일 안착으로 추세 양호."
+            action = "보유 홀딩 우위 · 20일선 이탈 전까지 추세 순응, 눌림목 분할 매수 유효."
         elif above_60w is False and ma20_streak >= 1:
             status = "WATCH"
-            comment = f"60주선 아래(약세 레짐)이나 20일선 돌파({ma20_streak}일)로 단기 모멘텀 반등 진행. 추세 전환은 60일·60주선 확인 필요."
+            comment = f"60주선 아래(약세 레짐)이나 20일선 돌파({ma20_streak}일)로 단기 모멘텀 반등 진행."
+            action = "추격 매수 금지 · 조정 시 분할매수하고 +5~8% 급등 시 분할 익절('48 48'), 60주선 돌파 여부 확인."
         elif reverse_aligned_d and ma20_streak >= 1:
             status = "WATCH"
-            comment = f"60·120일 역배열(하락 추세) 속 단기 모멘텀 반등 구간. 반등은 인정하되 추격 매수 경계."
+            comment = f"60·120일 역배열(하락 추세) 속 단기 모멘텀 반등 구간."
+            action = "단기 트레이딩만 허용 · 60일선 저항 부근 분할 익절 및 20일선 재이탈 시 손절/축소."
         elif above_60w is False and ma20_streak < 0:
             status = "BEAR"
-            comment = f"60주선 및 20일선 동시 하회. 강세장이 아니므로 섣부른 저점 추격보다 지지선 확인 우선."
+            comment = f"60주선 및 20일선 동시 하회. 강세장이 아닌 약세·조정 구간."
+            action = "성급한 저점 매수 자제 · 20일선 재돌파 또는 VIX 30+ 패닉 투매 전까지 현금 보유."
         elif ma20_streak >= settle_days:
             status = "BULL"
             comment = f"20일선 {ma20_streak}일 안착 + 단기 모멘텀 우위 유지 중."
+            action = "20일선 지지선으로 설정해 보유 유지 · 이탈 시 비중 축소."
         else:
             status = "NEUTRAL"
-            comment = f"20일선 부근 방향성 탐색 구간 (주간 {chg_1w_pct:+.1f}%). 돌파 안착 여부 주시."
+            comment = f"20일선 부근 방향성 탐색 구간 (주간 {chg_1w_pct:+.1f}%)."
+            action = "관망 · 20일선 3영업일 안착 확인 후 진입."
 
-        # 종목별 추가 코멘트 (알상무 기준선)
+        # 종목별 특화 행동방향 보강
         if ind_id == "SAMSUNG":
             box_top = thresholds.get("samsung_box_top", 200000)
             if last_price >= box_top:
-                comment += f" 기준선({box_top:,.0f}원) 상단 도달 — 역추세 분할 익절 검토 구간."
+                comment += f" 기준선({box_top:,.0f}원) 상단 돌파/도달."
+                action = f"{box_top:,.0f}원 이상 구간은 추격 매수보다 역추세 분할 익절 검토 (20일선 지지 확인)."
             else:
-                comment += f" 기준선({box_top:,.0f}원) 하회 — 음봉 분할매수·박스권 대응 영역."
+                comment += f" 기준선({box_top:,.0f}원) 하회 박스권."
+                action = f"{box_top:,.0f}원 하단 음봉 분할매수 → {box_top:,.0f}원 근접 시 분할 차익실현."
         elif ind_id == "SKHYNIX":
             dip_buy = thresholds.get("skhynix_dip_buy", 1000000)
             if last_price < dip_buy:
                 badges.append("100만 하회")
-                comment += f" 핵심 지지({dip_buy:,.0f}원) 하회 — 급락 분할매수 대기 구간."
+                action = f"핵심 지지({dip_buy:,.0f}원) 하회 — 급락 분할매수 대기 구간 (단, SOX·오라클 안정 확인 병행)."
+            else:
+                action = "반도체 탄력 주도주 — 20일선 위 보유 유지, 볼밴 상단 과열 시 일부 익절로 평단 방어."
+        elif ind_id == "NIKKEI":
+            action = "60일선·주봉 구름대 돌파 여부 주시 · 소프트뱅크 약세 동반 시 일본 증시 회피."
         elif ind_id == "SOX" and bb_upper_expanding:
-            comment += " 주봉 볼밴 상단이 위로 벌어져 변동성 확대 중 — 추가 하락 여지 경계."
+            comment += " 주봉 볼밴 상단이 위로 벌어져 변동성 확대 중."
+            action = "추가 변동성 경계 · 국내 반도체 비중 과다 추격 자제."
 
     elif ind_id == "USDKRW":
         low_b = thresholds.get("usdkrw_break_low", 1320.0)
@@ -723,17 +755,21 @@ def analyze_indicator(meta, daily_bars, weekly_bars, d_tech, w_tech, thresholds,
         if last_price <= low_b:
             status = "BULL"
             badges.append(f"{low_b:,.0f}원 하향 돌파")
-            comment = f"{low_b:,.0f}원 하향 이탈 — 원화 강세 전환(달러 롱 뷰 폐기 기준선, 외인 수급 우호)."
+            comment = f"{low_b:,.0f}원 하향 이탈 — 원화 강세 전환(외국인 수급 우호 환경)."
+            action = "달러 롱 뷰 폐기 · 국내 주식(코스피·반도체) 비중 유지/조정 매수 우호 신호로 활용."
         elif last_price >= high_b:
             status = "ALERT"
             badges.append(f"{high_b:,.0f}원 돌파 경보")
-            comment = f"{high_b:,.0f}원 상향 안착 — 달러 강세 압력 확대(상단 개방, 국내 증시 수급 경계)."
+            comment = f"{high_b:,.0f}원 상향 안착 — 달러 강세 압력 확대(상단 개방)."
+            action = "외국인 이탈 경계 · 국내 주식 신규 매수 축소, 달러/초단기채 현금 비중 방어."
         else:
             status = "WATCH" if (ma_convergence_pct and ma_convergence_pct <= conv_lim) else "NEUTRAL"
             if ma_convergence_pct and ma_convergence_pct <= conv_lim:
-                comment = f"5·10·20·60일선 초밀집({ma_convergence_pct:.1f}%)! 곧 잡히는 방향이 3개월 지속될 분기점 ({low_b:,.0f}~{high_b:,.0f}원)."
+                comment = f"5·10·20·60일선 초밀집({ma_convergence_pct:.1f}%) — 곧 잡히는 방향이 3개월 지속될 분기점."
+                action = f"{low_b:,.0f}원 하향 이탈 시 국내 주식 비중 확대, {high_b:,.0f}원 돌파 시 방어 전환 대기."
             else:
                 comment = f"{low_b:,.0f}~{high_b:,.0f}원 중립 레인지 내 등락 중 (주간 {chg_1w_pct:+.2f}%)."
+                action = "환율 중립 — 방향 이탈 전까지 주식 수급(외인 4주선) 중심으로 대응."
 
     elif ind_id == "US10Y":
         warn = thresholds.get("us10y_warn", 5.0)
@@ -741,19 +777,23 @@ def analyze_indicator(meta, daily_bars, weekly_bars, d_tech, w_tech, thresholds,
         if last_price >= ext:
             status = "ALERT"
             badges.append(f"{ext:.1f}% 초고금리")
-            comment = f"미 10년물 {last_price:.2f}% — 극단적 고금리 구간 진입. 장기채·성장주 변동성 초경계."
+            comment = f"미 10년물 {last_price:.2f}% — 극단적 고금리 구간 진입."
+            action = "장기채·성장주 변동성 초경계 · 현금(초단기채) 비중 확대 및 저점 분할 대기."
         elif last_price >= warn:
             status = "WATCH"
             badges.append(f"{warn:.1f}% 돌파")
-            comment = f"미 10년물 {last_price:.2f}%로 {warn:.1f}% 상회! FOMC 매파 선반영 구간(상단 {ext:.1f}% 개방 주의)."
+            comment = f"미 10년물 {last_price:.2f}%로 {warn:.1f}% 상회 — FOMC 매파 선반영(상단 {ext:.1f}% 주의)."
+            action = "장기채 ETF(듀레이션 7~8배) 익절/축소 · 성장주 추격 매수 자제."
         elif ma20_w and last_price > ma20_w:
             status = "WATCH"
             badges.append("20주선 상회")
-            comment = f"20주선({ma20_w:.2f}%) 지지 반등 흐름. 채권 듀레이션 과다 노출 주의."
+            comment = f"20주선({ma20_w:.2f}%) 지지 반등 흐름."
+            action = "금리 상승 재개 경계 · 주식은 분할 접근, 장기채 매수 보류."
         else:
             status = "BULL"
             badges.append("20주선 하회 안정")
             comment = f"미 10년물 {last_price:.2f}%로 20주선 하회 안정 흐름."
+            action = "금리 부담 완화 · 기술주·성장주 보유 유지 우호."
 
     elif ind_id == "US2Y":
         ffr = ref_rates.get("us_ffr_upper", 4.0)
@@ -761,21 +801,25 @@ def analyze_indicator(meta, daily_bars, weekly_bars, d_tech, w_tech, thresholds,
         if last_price < ffr:
             status = "BULL"
             badges.append("2Y < 기준금리(롱 조건)")
-            comment = f"미 2년물({last_price:.2f}%) < 연준 기준금리({ffr:.2f}%) 도달! 알상무 기준 본격 주식 롱 전환 조건 충족."
+            comment = f"미 2년물({last_price:.2f}%) < 연준 기준금리({ffr:.2f}%) 도달 — 본격 롱 전환 공식 충족."
+            action = "채권 → 주식 순차 비중 확대 구간 (연준 피벗·유동성 회복 기대)."
         else:
             status = "WATCH"
             badges.append(f"기준금리 +{spread:.2f}%p")
-            comment = f"미 2년물({last_price:.2f}%)이 기준금리({ffr:.2f}%) 상회 중 — 연준 피벗·본격 롱 전환 조건 미충족."
+            comment = f"미 2년물({last_price:.2f}%)이 기준금리({ffr:.2f}%) 상회 — 본격 피벗 미도달."
+            action = "공격적 풀매수 보류 · 2년물이 기준금리 아래로 내려올 때까지 분할·선별 대응."
 
     elif ind_id == "KR3Y":
         if ma20_w and last_price < ma20_w:
             status = "NEUTRAL"
             badges.append("20주선 하회 횡보")
-            comment = f"한국 3년물 {last_price:.2f}%로 20주선({ma20_w:.2f}%) 하회 — 미 금리와 디커플링, 국내 성장 둔화 선반영."
+            comment = f"한국 3년물 {last_price:.2f}%로 20주선({ma20_w:.2f}%) 하회 — 미국 금리와 디커플링."
+            action = "국내 성장 둔화 선반영 체크 · 내수주보다 수출/수급 주도주 중심 선별."
         else:
             status = "WATCH"
             badges.append("20주선 상회")
-            comment = f"한국 3년물 {last_price:.2f}%로 20주선 상회 — 채권 금리 상승 압력 점검 필요."
+            comment = f"한국 3년물 {last_price:.2f}%로 20주선 상회 — 금리 상승 압력 점검."
+            action = "국내 채권 비중 축소 · 고부채/레버리지 종목 회피."
 
     elif ind_id == "JP30Y":
         if ma20_w:
@@ -783,15 +827,18 @@ def analyze_indicator(meta, daily_bars, weekly_bars, d_tech, w_tech, thresholds,
             if disp_abs <= 3.5:
                 status = "BULL"
                 badges.append("20주선 수평 안정")
-                comment = f"일본 30년물 {last_price:.2f}% — 20주선({ma20_w:.2f}%) 부근 횡보 안정(최선). 향후 하락 추세 전환 시 주식 약세 경보."
+                comment = f"일본 30년물 {last_price:.2f}% — 20주선({ma20_w:.2f}%) 부근 횡보 안정(최선의 흐름)."
+                action = "일본 금리 발작 진정 — 현 포지션 유지 (향후 20주선 하향 추세 전환 시 주식 약세 경보)."
             elif last_price < ma20_w * 0.965:
                 status = "ALERT"
                 badges.append("20주선 하향 이탈")
-                comment = f"일본 30년물 {last_price:.2f}%로 20주선 하향 이탈! 안전자산 도피·주식 약세 신호 경계."
+                comment = f"일본 30년물 {last_price:.2f}%로 20주선 하향 이탈 — 안전자산 도피·경기둔화 신호."
+                action = "주식 강세장 종료 가능성 경계 · 위험자산 비중 축소 및 현금 확보."
             else:
                 status = "WATCH"
                 badges.append("금리 상승 재개")
-                comment = f"일본 30년물 {last_price:.2f}%로 20주선 상단 이격 확대 — 일본 채권 발작 재발 여부 주시."
+                comment = f"일본 30년물 {last_price:.2f}%로 20주선 상단 이격 확대 — 엔캐리 변동성 주의."
+                action = "글로벌 채권 변동성 확대 경계 · 레버리지 축소."
 
     elif ind_id == "WTI":
         wti_w = thresholds.get("wti_warn", 87.0)
@@ -799,29 +846,35 @@ def analyze_indicator(meta, daily_bars, weekly_bars, d_tech, w_tech, thresholds,
         if last_price >= wti_w or above_120:
             status = "WATCH"
             badges.append("120일선/물가 경계")
-            comment = f"WTI ${last_price:.2f} — 120일선({ma120_d:.1f}달러) 부근·상회로 미국 물가 하방 경직성 자극 경계."
+            comment = f"WTI ${last_price:.2f} — 120일선({ma120_d:.1f}달러) 부근·상회로 물가 하방 경직성 자극."
+            action = "인플레 재자극 경계 · 금리 동반 상승 시 성장주 추격 매수 자제."
         else:
             status = "BULL"
             badges.append("120일선 하회 안정")
-            comment = f"WTI ${last_price:.2f} — 120일선 하회 안정세. 인플레이션 둔화 우호(단, 현 장세 핵심 동력 여부 체크)."
+            comment = f"WTI ${last_price:.2f} — 120일선 하회 안정세 (인플레 둔화 우호)."
+            action = "유가 발 물가 쇼크 없음 — 현 장세 핵심 동력(수급·AI)에 집중."
 
     elif ind_id == "USDJPY":
         jpy_w = thresholds.get("usdjpy_warn", 158.0)
         if last_price >= jpy_w:
             status = "ALERT"
             badges.append(f"{jpy_w:.0f}엔 마지노선")
-            comment = f"달러/엔 {last_price:.2f}엔 — 초약세 마지노선 도달! 니케이 부진 동반 시 글로벌 달러 강세 → 원/달러 후행 상승 경보."
+            comment = f"달러/엔 {last_price:.2f}엔 — 초약세 마지노선 돌파(글로벌 달러 강세 압력)."
+            action = "니케이 부진 동반 시 원/달러 후행 급등 경계 · 국내 주식 추격 매수 조절."
         else:
             status = "NEUTRAL"
-            comment = f"달러/엔 {last_price:.2f}엔 (주간 {chg_1w_pct:+.2f}%). 글로벌 달러 압력 참조 지표."
+            comment = f"달러/엔 {last_price:.2f}엔 (주간 {chg_1w_pct:+.2f}%)."
+            action = "158~160엔 재돌파 전까지 엔화 발 충격 없음 — 참조 유지."
 
     elif ind_id in ("EURUSD", "DXY"):
         if ind_id == "DXY":
             status = "WATCH" if chg_1w_pct >= 0.8 else ("BULL" if chg_1w_pct <= -0.8 else "NEUTRAL")
             comment = f"달러인덱스 {last_price:.2f} (주간 {chg_1w_pct:+.2f}%). {'달러 강세 압력' if chg_1w_pct > 0.3 else '달러 진정 흐름'}."
+            action = "달러 강세 재개 시 신흥국·국내 주식 비중 조절, 약세 전환 시 위험자산 우호."
         else:
             status = "BULL" if chg_1w_pct >= 0.5 else ("WATCH" if chg_1w_pct <= -0.5 else "NEUTRAL")
-            comment = f"유로/달러 {last_price:.4f} (주간 {chg_1w_pct:+.2f}%). 외환시장 핵심 보조 지표."
+            comment = f"유로/달러 {last_price:.4f} (주간 {chg_1w_pct:+.2f}%)."
+            action = "유로 강세(상승) = 달러 약세 우호 · 급락 시 글로벌 달러 강세 경계."
 
     elif ind_id == "ORCL":
         warn = thresholds.get("orcl_warn", 110.0)
@@ -829,63 +882,76 @@ def analyze_indicator(meta, daily_bars, weekly_bars, d_tech, w_tech, thresholds,
         if last_price <= danger or chg_1d_pct <= -8.0:
             status = "ALERT"
             badges.append(f"${danger:.0f} 붕괴/급락")
-            comment = f"오라클 ${last_price:.2f} (일간 {chg_1d_pct:+.1f}%) — AI/OpenAI·네오클라우드 크레딧 쇼크 경보! 국내 반도체 2개월 선행 주의."
+            comment = f"오라클 ${last_price:.2f} (일간 {chg_1d_pct:+.1f}%) — AI·네오클라우드 크레딧 쇼크 경보!"
+            action = "국내 반도체보다 ~2개월 선행 경보 · AI/반도체 추격 매수 즉시 중단 및 현금 확보."
         elif last_price <= warn:
             status = "WATCH"
             badges.append(f"${warn:.0f} 하회 경계")
-            comment = f"오라클 ${last_price:.2f} — 핵심 지지(${danger:.0f}~${warn:.0f}) 테스트 중. AI 크레딧 전이 여부 밀착 감시."
+            comment = f"오라클 ${last_price:.2f} — 핵심 지지(${danger:.0f}~${warn:.0f}) 테스트 중."
+            action = "$100 지지 여부 밀착 감시 · $100 이탈 시 반도체·AI 성장주 비중 선제 축소."
         else:
             status = "BULL" if ma20_streak >= 1 else "NEUTRAL"
-            comment = f"오라클 ${last_price:.2f} — ${warn:.0f} 상회 유지 중 (AI 크레딧 선행 프록시 안정)."
+            comment = f"오라클 ${last_price:.2f} — ${warn:.0f} 상회 유지 (AI 크레딧 프록시 안정)."
+            action = "AI 인프라 크레딧 쇼크 없음 · 반도체·빅테크 포지션 정상 운용."
 
     elif ind_id == "SOFTBANK":
         if ma20_d and last_price < ma20_d and chg_1m_pct <= -10.0:
             status = "ALERT"
             badges.append("20일선 하회·급락")
-            comment = f"소프트뱅크 ¥{last_price:,.0f} (월간 {chg_1m_pct:+.1f}%) — AI 레버리지·CDS 크레딧 압박 및 니케이(비중 14%) 시스템 쇼크 경보."
+            comment = f"소프트뱅크 ¥{last_price:,.0f} (월간 {chg_1m_pct:+.1f}%) — AI 레버리지·니케이(비중 14%) 쇼크 경보."
+            action = "아시아 증시 전이 경계 · 20일선 회복 전까지 공격적 매수 보류."
         elif ma20_d and last_price < ma20_d:
             status = "WATCH"
             badges.append("20일선 하회")
-            comment = f"소프트뱅크 ¥{last_price:,.0f} — 20일선 하회 약세 지속. 니케이 동반 하방 리스크 체크."
+            comment = f"소프트뱅크 ¥{last_price:,.0f} — 20일선 하회 약세 지속."
+            action = "AI 레버리지 부담 잔존 · 니케이 동반 약세 시 위험자산 비중 점검."
         else:
             status = "BULL" if ma20_streak >= settle_days else "NEUTRAL"
             badges.append("20일선 상회")
-            comment = f"소프트뱅크 ¥{last_price:,.0f} — 20일선 회복으로 단기 AI 레버리지 우려 완화."
+            comment = f"소프트뱅크 ¥{last_price:,.0f} — 20일선 회복으로 단기 크레딧 우려 완화."
+            action = "20일선 지지 유지 시 아시아 AI 심리 안정 — 기존 포지션 유지."
 
     elif ind_id == "OWL":
         if chg_1m_pct <= -10.0 or (above_60w is False and ma20_streak < 0):
             status = "WATCH"
             badges.append("사모신용 약세")
-            comment = f"블루 아울 ${last_price:.2f} (월간 {chg_1m_pct:+.1f}%) — 사모신용(Private Credit)·분기 환매 제한 리스크 경계."
+            comment = f"블루 아울 ${last_price:.2f} (월간 {chg_1m_pct:+.1f}%) — 사모신용·환매 제한 리스크 경계."
+            action = "금융주·하이일드/사모신용 노출 회피 · 분기 말 환매 이슈 체크."
         else:
             status = "NEUTRAL"
-            comment = f"블루 아울 ${last_price:.2f} (주간 {chg_1w_pct:+.1f}%) — 대체투자/사모신용 안정 여부 추적 중."
+            comment = f"블루 아울 ${last_price:.2f} (주간 {chg_1w_pct:+.1f}%) — 사모신용 스트레스 진정."
+            action = "신용 경색 조짐 없음 — 모니터링 유지."
 
     elif ind_id == "GOLD":
         disp_lim = thresholds.get("disparity_20w_warn_pct", 15.0)
         if disparity_20w is not None and abs(disparity_20w) >= disp_lim:
             status = "WATCH"
             badges.append(f"20주 이격 {disparity_20w:+.1f}%")
-            comment = f"골드 ${last_price:,.1f} — 20주선 이격 과대({disparity_20w:+.1f}%)! 회귀 위험으로 추격 롱/숏 금지(차트 상하반전 점검 권장)."
+            comment = f"골드 ${last_price:,.1f} — 20주선 이격 과대({disparity_20w:+.1f}%)로 회귀 위험."
+            action = "추격 롱/숏 모두 금지(⇅ 상하반전으로 편향 점검) · 이격 축소 후 현물 분할 적립."
         else:
             status = "BULL" if above_60w else "NEUTRAL"
             badges.append(f"고점대비 {dd_from_high:.1f}%")
-            comment = f"골드 ${last_price:,.1f} — 20주선 이격 정상({disparity_20w:+.1f}%). 현물 분할 적립·위기 감지기." if disparity_20w is not None else f"골드 ${last_price:,.1f}."
+            comment = f"골드 ${last_price:,.1f} — 20주선 이격 정상({disparity_20w:+.1f}%)." if disparity_20w is not None else f"골드 ${last_price:,.1f}."
+            action = "위기 헤지용 현물(GLDM 등) 소액 분할 적립 유지 · 급등 시 위기 시그널로 해석."
 
     elif ind_id == "USDIDR":
         warn_pct = thresholds.get("idr_weekly_depreciation_warn_pct", 1.0)
         if chg_1w_pct >= warn_pct:
             status = "ALERT"
             badges.append(f"주간 +{chg_1w_pct:.2f}% 절하")
-            comment = f"USD/IDR {last_price:,.0f} (주간 +{chg_1w_pct:.2f}% 절하) — 신흥국·동남아 외환위기 조기경보! 역발상 매수 금지."
+            comment = f"USD/IDR {last_price:,.0f} (주간 +{chg_1w_pct:.2f}% 절하) — 동남아 신흥국 외환위기 경보!"
+            action = "EM 역발상 저가 매수 절대 금지 · 아시아 증시 자금 이탈 전이 대비 현금 사수."
         elif chg_1m_pct >= 2.0:
             status = "WATCH"
             badges.append(f"월간 +{chg_1m_pct:.1f}% 절하")
-            comment = f"USD/IDR {last_price:,.0f} (월간 +{chg_1m_pct:.1f}%) — 루피아 약세 지속, EM 자금 유출 여부 주시."
+            comment = f"USD/IDR {last_price:,.0f} (월간 +{chg_1m_pct:.1f}%) — 루피아 약세 지속."
+            action = "신흥국 자금 유출 여부 주시 · 주간 +1% 이상 가속 시 방어 모드."
         else:
             status = "BULL"
             badges.append("루피아 진정")
-            comment = f"USD/IDR {last_price:,.0f} (주간 {chg_1w_pct:+.2f}%) — 동남아 신흥국 외환 스트레스 진정 구간."
+            comment = f"USD/IDR {last_price:,.0f} (주간 {chg_1w_pct:+.2f}%) — 동남아 EM 외환 스트레스 진정."
+            action = "신흥국 시스템 위기 조짐 없음 — 정상 대응."
 
     elif ind_id == "BTC":
         sup = thresholds.get("btc_support", 61000.0)
@@ -893,15 +959,18 @@ def analyze_indicator(meta, daily_bars, weekly_bars, d_tech, w_tech, thresholds,
         if last_price <= dng:
             status = "ALERT"
             badges.append(f"${dng:,.0f} 이탈 경보")
-            comment = f"비트코인 ${last_price:,.0f} — ${dng:,.0f} 붕괴! 전체 위험자산 유동성 충격 파급 초경계."
+            comment = f"비트코인 ${last_price:,.0f} — ${dng:,.0f} 붕괴! 위험자산 유동성 충격 파급 경보."
+            action = "주식보다 2~3개월 선행 약세 경보 · 위험자산 추격 중단 및 현금 비중 확대."
         elif last_price <= sup:
             status = "WATCH"
             badges.append(f"${sup:,.0f} 지지 테스트")
-            comment = f"비트코인 ${last_price:,.0f} — 핵심 지지(${sup:,.0f}) 하회/테스트 중. 위험자산 선행 약세 경계."
+            comment = f"비트코인 ${last_price:,.0f} — 핵심 지지(${sup:,.0f}) 하회 중."
+            action = "$50,000 방어 여부 감시 · 반등 실패 시 기술주·고베타 자산 비중 조절."
         else:
             status = "BULL" if above_60w else "NEUTRAL"
             badges.append("60주선 위" if above_60w else "60주선 하회")
-            comment = f"비트코인 ${last_price:,.0f} — ${sup:,.0f} 상회 유지 (위험자산 동행·유동성 선행 지표)."
+            comment = f"비트코인 ${last_price:,.0f} — ${sup:,.0f} 상회 유지 (유동성 선행 안정)."
+            action = "유동성 충격 없음 · 위험자산 정상 대응."
 
     elif ind_id == "VIX":
         v_low = thresholds.get("vix_calm_low", 18.0)
@@ -913,23 +982,28 @@ def analyze_indicator(meta, daily_bars, weekly_bars, d_tech, w_tech, thresholds,
         if last_price >= v_panic:
             status = "ALERT"
             badges.append("30+ 공포 피크")
-            comment = f"VIX {last_price:.2f} — 30~35 공포 피크 구간! 패닉 투매 역발상 분할매수 검토(코스피 -5~7% 기준)."
+            comment = f"VIX {last_price:.2f} — 30~35 공포 피크 구간!"
+            action = "역발상 분할매수 레이더 가동 (현금 최소 방어선 준수, 지수 -5~7% 급락 시 분할 투입)."
         elif last_price >= v_elev:
             status = "WATCH"
             badges.append("25+ 변동성 경계")
-            comment = f"VIX {last_price:.2f} — 높은 변동성 유지 중. 20일선({ma20_d:.1f}) {'상회로 경보 미해제' if above_20 else '하회 진정 시도'}."
+            comment = f"VIX {last_price:.2f} — 높은 변동성 유지 ({'20일선 상회' if above_20 else '20일선 하회 진정'})."
+            action = "추격 매수 자제 · VIX 30+ 패닉 또는 20일선 확실한 하회까지 신중 대응."
         elif v_low <= last_price <= v_watch:
             status = "WATCH"
             badges.append("18~20 반등 경계")
-            comment = f"VIX {last_price:.2f} — 알상무 경계 구간(18~20) 및 60일선({ma60_d:.1f}) 근접! 변동성 재급등(냄새) 주의."
+            comment = f"VIX {last_price:.2f} — 알상무 경계 구간(18~20) 진입! 변동성 재급등(냄새) 주의."
+            action = "안심하고 풀매수 금지 · 단기 급등주 일부 익절 및 변동성 재튀어오름 대비."
         elif last_price < v_low:
             status = "BULL"
             badges.append("18 미만 안정")
-            comment = f"VIX {last_price:.2f} — 안정 구간(16~18). 단, 저변동성 속 주가 하락 예외 항상 유념."
+            comment = f"VIX {last_price:.2f} — 안정 구간(16~18)."
+            action = "분할매수 낙폭 기준 -3~4% 완화 적용 (단, 저변동성 속 하락 예외 항상 유념)."
         else:
             status = "NEUTRAL"
             badges.append("20일선 상회" if above_20 else "20일선 하회")
-            comment = f"VIX {last_price:.2f} — 히스테리 탈피 구간(20~25). 분할매수 낙폭 기준 -3~4% 완화 적용 가능."
+            comment = f"VIX {last_price:.2f} — 히스테리 탈피 구간(20~25)."
+            action = "분할매수 낙폭 -3~4% 적용 가능 · 20일선 재돌파 시 경계 격상."
         if above_60 and ma20_d and ma60_d and ma20_d > ma60_d:
             badges.append("20>60 상향")
 
@@ -966,6 +1040,7 @@ def analyze_indicator(meta, daily_bars, weekly_bars, d_tech, w_tech, thresholds,
         "status": status,
         "badges": badges[:4],
         "comment": comment,
+        "action": action,
     }
 
 

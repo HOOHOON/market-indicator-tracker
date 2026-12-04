@@ -76,90 +76,85 @@
             </div>
         </header>
 
-        <!-- Hero Market Pulse Card -->
-        <section id="hero-card" class="bg-surface rounded-2xl border border-slate-800/90 p-4 sm:p-5 shadow-lg space-y-3.5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Compact Executive Verdict Bar (최상단 초간결 종합 요약) -->
+        <section id="hero-card" class="bg-surface rounded-2xl border border-slate-800/90 border-l-4 border-l-sky-400 p-3.5 sm:p-4 shadow-lg space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div class="space-y-1 min-w-0">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">오늘의 시장 톤 · 수급 종합 진단</span>
-                        <span id="hero-tone-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">로딩 중</span>
-                        <span id="hero-bankkul-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface2 text-slate-300 border border-slate-700/80 num">반꿀이 -:-</span>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span id="hero-tone-pill" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/35">로딩 중</span>
+                        <span id="hero-bankkul-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-surface2 text-slate-200 border border-slate-700/80 num">반꿀이 -:-</span>
+                        <span id="hero-dip-pill" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/25 num">낙폭 -</span>
                     </div>
-                    <h2 id="hero-headline" class="text-base sm:text-xl font-extrabold tracking-tight text-white leading-snug">실시간 지표를 분석하고 있습니다...</h2>
+                    <h2 id="hero-headline" class="text-xs sm:text-sm font-semibold text-slate-200 leading-snug">실시간 지표를 분석하고 있습니다...</h2>
                 </div>
-                <div class="sm:text-right shrink-0 flex sm:flex-col items-center sm:items-end justify-between gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800/80">
-                    <div class="text-[11px] text-slate-400">지표 종합 점수</div>
+                <div class="sm:text-right shrink-0 flex sm:flex-col items-center sm:items-end justify-between gap-1 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-slate-800/80">
                     <div class="flex items-baseline gap-1 num">
-                        <span id="hero-score" class="text-2xl sm:text-3xl font-extrabold text-sky-400">--</span>
-                        <span class="text-xs text-slate-500">/ 100</span>
+                        <span class="text-[10px] text-slate-400 mr-0.5">점수</span>
+                        <span id="hero-score" class="text-xl sm:text-2xl font-extrabold text-sky-400">--</span>
+                        <span class="text-[11px] text-slate-500">/100</span>
                     </div>
                     <div id="hero-score-delta" class="text-[10px] font-semibold text-slate-400 num">전일 - · 5일 -</div>
                 </div>
             </div>
 
-            <!-- Score Bar -->
-            <div class="space-y-1">
-                <div class="relative h-2 bg-slate-800 rounded-full overflow-hidden">
-                    <div id="hero-score-bar" class="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-500" style="width: 50%"></div>
-                </div>
-                <div class="flex justify-between text-[10px] text-slate-500 num">
-                    <span>0 리스크 경보</span>
-                    <span>40 약세 경계</span>
-                    <span>58 반등 모멘텀</span>
-                    <span>100 강세 추세</span>
-                </div>
+            <!-- Slim Score Gauge -->
+            <div class="relative h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="hero-score-bar" class="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-500" style="width: 50%"></div>
             </div>
 
-            <!-- 4-Metric Quick Strip -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 pt-0.5">
-                <div class="bg-surface2/90 rounded-xl border border-slate-800/80 px-3 py-2.5 cursor-pointer hover:border-sky-500/40 transition" onclick="jumpToCharts('flow')">
-                    <div class="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400">
-                        <span>① 외인 주간 (KRX+NXT)</span>
+            <!-- Today's Fresh Turning Points (1-Line Delta Ticker) -->
+            <div id="hero-delta-strip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px]"></div>
+
+            <!-- 4-Metric Quick Pulse Strip -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                <div class="bg-surface2/90 rounded-xl border border-slate-800/80 px-2.5 py-2 cursor-pointer hover:border-sky-500/40 transition" onclick="jumpToCharts('flow')">
+                    <div class="flex items-center justify-between text-[10px] text-slate-400">
+                        <span>① 외인 주간 (Q)</span>
                         <span id="kpi-flow-badge" class="font-bold text-emerald-400">-</span>
                     </div>
-                    <div id="kpi-flow-val" class="text-sm sm:text-base font-extrabold text-white num mt-0.5">-</div>
-                    <div id="kpi-flow-sub" class="text-[10px] text-slate-400 num truncate mt-0.5">4주선 - · 연속 -일</div>
+                    <div id="kpi-flow-val" class="text-sm font-extrabold text-white num mt-0.5">-</div>
+                    <div id="kpi-flow-sub" class="text-[10px] text-slate-400 num truncate">4주선 - · 연속 -일</div>
                 </div>
 
-                <div class="bg-surface2/90 rounded-xl border border-slate-800/80 px-3 py-2.5 cursor-pointer hover:border-sky-500/40 transition" onclick="openDetailModal('KOSPI')">
-                    <div class="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400">
-                        <span>② 코스피 (KOSPI)</span>
+                <div class="bg-surface2/90 rounded-xl border border-slate-800/80 px-2.5 py-2 cursor-pointer hover:border-sky-500/40 transition" onclick="openDetailModal('KOSPI')">
+                    <div class="flex items-center justify-between text-[10px] text-slate-400">
+                        <span>② 코스피 (P)</span>
                         <span id="kpi-kospi-chg" class="font-bold num">-</span>
                     </div>
-                    <div id="kpi-kospi-val" class="text-sm sm:text-base font-extrabold text-white num mt-0.5">-</div>
-                    <div id="kpi-kospi-sub" class="text-[10px] text-slate-400 num truncate mt-0.5">20일선 - · 60주선 -</div>
+                    <div id="kpi-kospi-val" class="text-sm font-extrabold text-white num mt-0.5">-</div>
+                    <div id="kpi-kospi-sub" class="text-[10px] text-slate-400 num truncate">20일선 - · 60주선 -</div>
                 </div>
 
-                <div class="bg-surface2/90 rounded-xl border border-slate-800/80 px-3 py-2.5 cursor-pointer hover:border-sky-500/40 transition" onclick="openDetailModal('USDKRW')">
-                    <div class="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400">
-                        <span>③ 원/달러 · 달러/엔</span>
+                <div class="bg-surface2/90 rounded-xl border border-slate-800/80 px-2.5 py-2 cursor-pointer hover:border-sky-500/40 transition" onclick="openDetailModal('USDKRW')">
+                    <div class="flex items-center justify-between text-[10px] text-slate-400">
+                        <span>③ 원/달러 · 엔화</span>
                         <span id="kpi-fx-chg" class="font-bold num">-</span>
                     </div>
-                    <div id="kpi-fx-val" class="text-sm sm:text-base font-extrabold text-white num mt-0.5">-</div>
-                    <div id="kpi-fx-sub" class="text-[10px] text-slate-400 num truncate mt-0.5">USD/JPY -</div>
+                    <div id="kpi-fx-val" class="text-sm font-extrabold text-white num mt-0.5">-</div>
+                    <div id="kpi-fx-sub" class="text-[10px] text-slate-400 num truncate">USD/JPY -</div>
                 </div>
 
-                <div class="bg-surface2/90 rounded-xl border border-slate-800/80 px-3 py-2.5 cursor-pointer hover:border-sky-500/40 transition" onclick="openDetailModal('VIX')">
-                    <div class="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400">
+                <div class="bg-surface2/90 rounded-xl border border-slate-800/80 px-2.5 py-2 cursor-pointer hover:border-sky-500/40 transition" onclick="openDetailModal('VIX')">
+                    <div class="flex items-center justify-between text-[10px] text-slate-400">
                         <span>④ 미10Y · VIX</span>
                         <span id="kpi-vix-badge" class="font-bold">-</span>
                     </div>
-                    <div id="kpi-macro-val" class="text-sm sm:text-base font-extrabold text-white num mt-0.5">-</div>
-                    <div id="kpi-macro-sub" class="text-[10px] text-slate-400 num truncate mt-0.5">VIX - · 2Y -</div>
+                    <div id="kpi-macro-val" class="text-sm font-extrabold text-white num mt-0.5">-</div>
+                    <div id="kpi-macro-sub" class="text-[10px] text-slate-400 num truncate">VIX - · 2Y -</div>
                 </div>
             </div>
         </section>
 
-        <!-- Sticky Main Section Switcher (4 Tabs) -->
+        <!-- Sticky Main Section Switcher (Chart-First Order!) -->
         <nav class="sticky top-0 z-30 -mx-3 sm:mx-0 px-3 sm:px-0 py-2 bg-canvas/92 backdrop-blur-md">
             <div class="grid grid-cols-4 gap-1 bg-surface p-1 rounded-2xl border border-slate-800/90 shadow-md">
-                <button id="main-tab-briefing" onclick="switchMainTab('briefing')" class="h-10 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-sky-500 text-white shadow">
+                <button id="main-tab-charts" onclick="switchMainTab('charts')" class="h-10 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-sky-500 text-white shadow">
+                    <i class="fa-solid fa-chart-line text-[11px]"></i>
+                    <span>차트 스캔</span>
+                </button>
+                <button id="main-tab-briefing" onclick="switchMainTab('briefing')" class="h-10 rounded-xl text-[11px] sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200">
                     <i class="fa-solid fa-gavel text-[11px]"></i>
                     <span>종합·논란표</span>
-                </button>
-                <button id="main-tab-charts" onclick="switchMainTab('charts')" class="h-10 rounded-xl text-[11px] sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200">
-                    <i class="fa-solid fa-chart-line text-[11px]"></i>
-                    <span>21개 차트</span>
                 </button>
                 <button id="main-tab-cross" onclick="switchMainTab('cross')" class="h-10 rounded-xl text-[11px] sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200">
                     <i class="fa-solid fa-code-compare text-[11px]"></i>
@@ -173,11 +168,161 @@
         </nav>
 
         <!-- =================================================================== -->
-        <!-- TAB 1: 종합 브리핑 & 논란 종결표                                      -->
+        <!-- TAB 1 (DEFAULT): 시장 흐름 차트 스캔 (수급 → 선행추이 → 4단계 매크로)  -->
         <!-- =================================================================== -->
-        <main id="panel-briefing" class="space-y-3.5 sm:space-y-4">
+        <main id="panel-charts" class="space-y-4">
 
-            <!-- UPGRADE 2: 🚦 매수·매도 행동 신호등 (Action Signal Card) -->
+            <!-- Flow Filter & Global Chart Overlay Controls -->
+            <section class="bg-surface rounded-2xl border border-slate-800/90 p-3 sm:p-3.5 shadow-lg space-y-2.5">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="group-filter-bar">
+                    <button data-group="all" onclick="setGroupFilter('all')" class="grp-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500 text-white transition">전체 흐름 (5단계)</button>
+                    <button data-group="flow" onclick="setGroupFilter('flow')" class="grp-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface2 text-slate-400 hover:text-slate-200 border border-slate-800 transition">① 수급(Q)·선행추이</button>
+                    <button data-group="equity" onclick="setGroupFilter('equity')" class="grp-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface2 text-slate-400 hover:text-slate-200 border border-slate-800 transition">② 한·미·일 지수</button>
+                    <button data-group="macro" onclick="setGroupFilter('macro')" class="grp-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface2 text-slate-400 hover:text-slate-200 border border-slate-800 transition">③ 환율·금리·유가</button>
+                    <button data-group="semi" onclick="setGroupFilter('semi')" class="grp-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface2 text-slate-400 hover:text-slate-200 border border-slate-800 transition">④ 반도체 투톱</button>
+                    <button data-group="risk" onclick="setGroupFilter('risk')" class="grp-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface2 text-slate-400 hover:text-slate-200 border border-slate-800 transition">⑤ 글로벌 리스크·변동성</button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
+                    <div class="flex items-center gap-1 bg-surface2 p-0.5 rounded-xl border border-slate-800 text-[11px]">
+                        <button id="gtf-default" onclick="setGlobalTimeframe('default')" class="px-2.5 py-1 rounded-lg font-bold bg-sky-500 text-white transition">방송 기본주기</button>
+                        <button id="gtf-daily" onclick="setGlobalTimeframe('daily')" class="px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-slate-200 transition">전체 일봉</button>
+                        <button id="gtf-weekly" onclick="setGlobalTimeframe('weekly')" class="px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-slate-200 transition">전체 주봉</button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+                        <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" id="opt-bb" checked onchange="toggleGlobalOverlay('bb', this.checked)" class="accent-sky-400 rounded">
+                            <span>볼린저밴드</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" id="opt-ma" checked onchange="toggleGlobalOverlay('ma', this.checked)" class="accent-emerald-400 rounded">
+                            <span>이평선(20·60·120)</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" id="opt-cloud" onchange="toggleGlobalOverlay('cloud', this.checked)" class="accent-indigo-400 rounded">
+                            <span>일목 구름대</span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STEP 1: 시장의 엔진 — 좌: 최우선 Q-수급(외인 4주선) / 우: 90일 선행 추이 -->
+            <section id="flow-section" class="space-y-3">
+                <div class="flex items-center justify-between gap-2 px-1">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-500/35 text-sky-300 text-[11px] font-extrabold shrink-0">STEP 1</span>
+                        <h2 class="text-sm sm:text-base font-extrabold text-white truncate">시장의 엔진 · 수급(Q) &amp; 90일 선행 추이</h2>
+                    </div>
+                    <span class="text-[11px] text-slate-400 hidden sm:inline">가격보다 먼저 움직이는 돈(외국인 4주선)과 종합 점수 선행성 확인</span>
+                </div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-3.5 sm:gap-4">
+                    <!-- LEFT: Q-Indicator Investor Flow -->
+                    <article class="bg-surface rounded-2xl border border-sky-500/35 p-3.5 sm:p-4 shadow-lg flex flex-col gap-3">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">#01~02</span>
+                                    <h3 class="text-sm font-extrabold text-white">투자자별 순매수 &amp; 외인 4주선</h3>
+                                    <span id="flow-signal-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full border">-</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-[11px] num mt-1 text-slate-300 flex-wrap">
+                                    <span>주간 <strong id="fl-wk-f">-</strong></span>
+                                    <span class="text-slate-600">|</span>
+                                    <span id="fl-wk-ma4" class="text-sky-300">4주선 -</span>
+                                    <span class="text-slate-600">|</span>
+                                    <span>연속 <strong id="fl-streak">-</strong></span>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1 text-[10px]">
+                                <div class="flex bg-surface2 p-0.5 rounded-lg border border-slate-800">
+                                    <button id="fmkt-KOSPI" onclick="setFlowState('market','KOSPI')" class="px-1.5 py-1 rounded font-bold bg-sky-500 text-white">코스피</button>
+                                    <button id="fmkt-KOSDAQ" onclick="setFlowState('market','KOSDAQ')" class="px-1.5 py-1 rounded font-semibold text-slate-400">코스닥</button>
+                                </div>
+                                <div class="flex bg-surface2 p-0.5 rounded-lg border border-slate-800">
+                                    <button id="fmode-weekly" onclick="setFlowState('mode','weekly')" class="px-1.5 py-1 rounded font-bold bg-slate-700 text-white">주간</button>
+                                    <button id="fmode-daily" onclick="setFlowState('mode','daily')" class="px-1.5 py-1 rounded font-semibold text-slate-400">일간</button>
+                                    <button id="fmode-cum" onclick="setFlowState('mode','cum')" class="px-1.5 py-1 rounded font-semibold text-slate-400">누적</button>
+                                </div>
+                                <div class="flex bg-surface2 p-0.5 rounded-lg border border-slate-800">
+                                    <button id="fscope-combined" onclick="setFlowState('scope','combined')" class="px-1.5 py-1 rounded font-bold bg-emerald-600 text-white">KRX+NXT</button>
+                                    <button id="fscope-krx" onclick="setFlowState('scope','krx')" class="px-1.5 py-1 rounded font-semibold text-slate-400">KRX</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-1.5 text-[10px] num">
+                            <div class="bg-surface2/90 rounded-lg border border-slate-800/80 px-2 py-1.5">
+                                <div class="text-slate-400">당일 외인</div>
+                                <div id="fl-day-f" class="font-bold text-xs mt-0.5">-</div>
+                                <div id="fl-day-sub" class="text-[9px] text-slate-500 truncate">-</div>
+                            </div>
+                            <div class="bg-surface2/90 rounded-lg border border-slate-800/80 px-2 py-1.5">
+                                <div class="text-slate-400">최근 5일 외인</div>
+                                <div id="fl-last5" class="font-bold text-xs mt-0.5 text-slate-200">-</div>
+                                <div id="fl-combo" class="text-[9px] text-emerald-400 truncate">-</div>
+                            </div>
+                            <div class="bg-surface2/90 rounded-lg border border-slate-800/80 px-2 py-1.5">
+                                <div class="text-slate-400">당일 개인/기관</div>
+                                <div id="fl-day-ri" class="font-bold text-[11px] mt-0.5 truncate">-</div>
+                            </div>
+                        </div>
+
+                        <div class="chart-box-cross">
+                            <canvas id="investorFlowChart"></canvas>
+                        </div>
+
+                        <div class="rounded-xl bg-surface2/85 border border-slate-800/90 p-2.5 space-y-1.5 text-[11px] leading-relaxed">
+                            <div class="text-slate-300"><span class="font-bold text-sky-300 mr-1">📊 해석</span><span id="fl-comment">-</span></div>
+                            <div class="text-emerald-200 pt-1 border-t border-slate-800/80"><span class="font-bold text-emerald-400 mr-1">🎯 행동</span><span id="fl-action">-</span></div>
+                        </div>
+                    </article>
+
+                    <!-- RIGHT: 90-Day Indicator Score vs KOSPI Leading Chart -->
+                    <article class="bg-surface rounded-2xl border border-indigo-500/35 p-3.5 sm:p-4 shadow-lg flex flex-col gap-3">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">선행추이</span>
+                                    <h3 class="text-sm font-extrabold text-white">지표 점수 vs 코스피 (90일)</h3>
+                                </div>
+                                <p id="hist-divergence-note" class="text-[11px] text-sky-300 mt-1">선행 다이버전스 분석 중...</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1 text-[10px]">
+                                <div class="flex bg-surface2 p-0.5 rounded-lg border border-slate-800">
+                                    <button id="hright-kospi" onclick="setHistState('right','kospi')" class="px-2 py-1 rounded font-bold bg-sky-500 text-white">코스피</button>
+                                    <button id="hright-flow" onclick="setHistState('right','flow')" class="px-2 py-1 rounded font-semibold text-slate-400">외인수급</button>
+                                </div>
+                                <div class="flex bg-surface2 p-0.5 rounded-lg border border-slate-800">
+                                    <button id="hdays-30" onclick="setHistState('days',30)" class="px-1.5 py-1 rounded font-semibold text-slate-400">30일</button>
+                                    <button id="hdays-60" onclick="setHistState('days',60)" class="px-1.5 py-1 rounded font-semibold text-slate-400">60일</button>
+                                    <button id="hdays-90" onclick="setHistState('days',90)" class="px-1.5 py-1 rounded font-bold bg-slate-700 text-white">90일</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="chart-box-cross flex-1">
+                            <canvas id="scoreHistoryChart"></canvas>
+                        </div>
+
+                        <div class="rounded-xl bg-surface2/85 border border-slate-800/90 p-2.5 space-y-1.5 text-[11px] leading-relaxed">
+                            <div class="text-slate-300"><span class="font-bold text-indigo-300 mr-1">📊 해석</span>지표 점수가 주가보다 먼저 60선 돌파 시 선행 강세, 40선 하회 시 선행 약세 경고 (매일 20:17 자동 누적).</div>
+                            <div class="text-emerald-200 pt-1 border-t border-slate-800/80"><span class="font-bold text-emerald-400 mr-1">🎯 행동</span><span id="hist-action-text">-</span></div>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- STEP 2~5: 4단계 흐름별 섹션 헤더 + 25개 지표 차트 (해석 + 행동방향 포함) -->
+            <div id="indicator-charts-grid" class="space-y-5"></div>
+        </main>
+
+        <!-- =================================================================== -->
+        <!-- TAB 2: 종합 브리핑 & 논란 종결표 (상세 트리거 · 경보 · 뉴스)            -->
+        <!-- =================================================================== -->
+        <main id="panel-briefing" class="space-y-3.5 sm:space-y-4 hidden">
+
+            <!-- 🚦 매수·매도 행동 신호등 상세 (트리거 체크리스트) -->
             <section id="action-signal-card" class="bg-surface rounded-2xl border border-slate-800/90 border-l-4 border-l-sky-400 p-4 sm:p-5 shadow-lg space-y-3.5">
                 <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                     <div class="space-y-1">
@@ -200,7 +345,7 @@
                 </div>
             </section>
 
-            <!-- UPGRADE 1: ⚡ 어제 대비 변화(Delta) & 신규 변곡점 -->
+            <!-- ⚡ 어제 대비 변화(Delta) & 신규 변곡점 상세 -->
             <section class="bg-surface rounded-2xl border border-slate-800/90 p-4 sm:p-5 shadow-lg space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -227,37 +372,6 @@
                 </div>
             </section>
 
-            <!-- UPGRADE 3: 📈 지표 종합 점수 vs 코스피 90일 선행 추이 그래프 -->
-            <section class="bg-surface rounded-2xl border border-slate-800/90 p-4 sm:p-5 shadow-lg space-y-3">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h3 class="text-sm sm:text-base font-extrabold text-slate-100 flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-300 text-xs flex items-center justify-center"><i class="fa-solid fa-chart-area"></i></span>
-                            <span>지표 점수 vs 코스피 · 90일 선행 추이</span>
-                        </h3>
-                        <p id="hist-divergence-note" class="text-[11px] text-sky-300 mt-0.5">선행 다이버전스 분석 중...</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <div class="flex bg-surface2 p-0.5 rounded-lg border border-slate-800">
-                            <button id="hright-kospi" onclick="setHistState('right','kospi')" class="px-2 py-1 rounded-md font-bold bg-sky-500 text-white">코스피 겹쳐보기</button>
-                            <button id="hright-flow" onclick="setHistState('right','flow')" class="px-2 py-1 rounded-md font-semibold text-slate-400">외인 5일 수급</button>
-                        </div>
-                        <div class="flex bg-surface2 p-0.5 rounded-lg border border-slate-800">
-                            <button id="hdays-30" onclick="setHistState('days',30)" class="px-2 py-1 rounded-md font-semibold text-slate-400">30일</button>
-                            <button id="hdays-60" onclick="setHistState('days',60)" class="px-2 py-1 rounded-md font-semibold text-slate-400">60일</button>
-                            <button id="hdays-90" onclick="setHistState('days',90)" class="px-2 py-1 rounded-md font-bold bg-slate-700 text-white">90일</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="chart-box-cross">
-                    <canvas id="scoreHistoryChart"></canvas>
-                </div>
-                <div class="flex items-center justify-between text-[10px] text-slate-500 flex-wrap gap-1">
-                    <span>※ 최근 90거래일 실제 시계열로 자동 백필되며, 매일 평일 애프터마켓 마감 후(20:17 KST)·일요일(20:07 KST) 자동 누적됩니다.</span>
-                    <span>기준선: 60+ 우호 · 40- 경계</span>
-                </div>
-            </section>
-
             <!-- 논란 종결표 -->
             <section class="bg-surface rounded-2xl border border-slate-800/90 p-4 sm:p-5 shadow-lg space-y-3">
                 <div class="flex items-center justify-between gap-2">
@@ -269,7 +383,7 @@
                         <p class="text-[11px] text-slate-400 mt-0.5">주봉 60주선(추세) × 일봉 20일선(단기 모멘텀) × 외국인 수급(Q) 종합 판정 · 항목 클릭 시 차트 확대</p>
                     </div>
                     <button onclick="switchMainTab('charts')" class="text-[11px] font-semibold text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 px-2.5 py-1.5 rounded-lg shrink-0 transition">
-                        21개 차트 스캔 <i class="fa-solid fa-arrow-right text-[10px] ml-0.5"></i>
+                        차트 스캔 보기 <i class="fa-solid fa-arrow-right text-[10px] ml-0.5"></i>
                     </button>
                 </div>
 
@@ -359,106 +473,6 @@
                     <div id="news-kr-list" class="space-y-2"></div>
                 </section>
             </div>
-        </main>
-
-        <!-- =================================================================== -->
-        <!-- TAB 2: 21개 지표 차트 (1분 30초 스캔 모드)                             -->
-        <!-- =================================================================== -->
-        <main id="panel-charts" class="space-y-3.5 sm:space-y-4 hidden">
-
-            <!-- Filter & Global Chart Overlay Controls -->
-            <section class="bg-surface rounded-2xl border border-slate-800/90 p-3 sm:p-4 shadow-lg space-y-3">
-                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="group-filter-bar">
-                    <button data-group="all" onclick="setGroupFilter('all')" class="grp-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500 text-white transition">전체 (방송순서)</button>
-                    <button data-group="flow" onclick="setGroupFilter('flow')" class="grp-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface2 text-slate-400 hover:text-slate-200 border border-slate-800 transition">① 수급(Q)</button>
-                    <button data-group="equity" onclick="setGroupFilter('equity')" class="grp-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface2 text-slate-400 hover:text-slate-200 border border-slate-800 transition">② 한·미·일 지수</button>
-                    <button data-group="macro" onclick="setGroupFilter('macro')" class="grp-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface2 text-slate-400 hover:text-slate-200 border border-slate-800 transition">③ 환율·금리·유가</button>
-                    <button data-group="semi" onclick="setGroupFilter('semi')" class="grp-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface2 text-slate-400 hover:text-slate-200 border border-slate-800 transition">④ 반도체 투톱</button>
-                    <button data-group="risk" onclick="setGroupFilter('risk')" class="grp-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface2 text-slate-400 hover:text-slate-200 border border-slate-800 transition">⑤ 글로벌 리스크·변동성</button>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
-                    <div class="flex items-center gap-1 bg-surface2 p-0.5 rounded-xl border border-slate-800 text-[11px]">
-                        <button id="gtf-default" onclick="setGlobalTimeframe('default')" class="px-2.5 py-1 rounded-lg font-bold bg-sky-500 text-white transition">방송 기본주기</button>
-                        <button id="gtf-daily" onclick="setGlobalTimeframe('daily')" class="px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-slate-200 transition">전체 일봉</button>
-                        <button id="gtf-weekly" onclick="setGlobalTimeframe('weekly')" class="px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-slate-200 transition">전체 주봉</button>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
-                        <label class="flex items-center gap-1.5 cursor-pointer select-none">
-                            <input type="checkbox" id="opt-bb" checked onchange="toggleGlobalOverlay('bb', this.checked)" class="accent-sky-400 rounded">
-                            <span>볼린저밴드</span>
-                        </label>
-                        <label class="flex items-center gap-1.5 cursor-pointer select-none">
-                            <input type="checkbox" id="opt-ma" checked onchange="toggleGlobalOverlay('ma', this.checked)" class="accent-emerald-400 rounded">
-                            <span>이평선(20·60·120)</span>
-                        </label>
-                        <label class="flex items-center gap-1.5 cursor-pointer select-none">
-                            <input type="checkbox" id="opt-cloud" onchange="toggleGlobalOverlay('cloud', this.checked)" class="accent-indigo-400 rounded">
-                            <span>일목 구름대</span>
-                        </label>
-                    </div>
-                </div>
-            </section>
-
-            <!-- SLIDE 1-2: 최우선 Q-지표 (투자자별 순매수 + 외인 4주 이평선) -->
-            <section id="flow-section" class="bg-surface rounded-2xl border border-sky-500/35 p-4 sm:p-5 shadow-lg space-y-3.5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/35">#01~02 · Q지표</span>
-                            <h2 class="text-sm sm:text-base font-extrabold text-white">투자자별 순매수 &amp; 외국인 4주 이동평균선</h2>
-                            <span id="flow-signal-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full border">-</span>
-                        </div>
-                        <p class="text-[11px] text-slate-400 mt-0.5">알상무 최우선 비가격·양적 선행지표 · 외국인 주간 순매수가 파란선(4주 이평)을 돌파하면 뷰 전환 기준</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <div class="flex bg-surface2 p-0.5 rounded-lg border border-slate-800">
-                            <button id="fmkt-KOSPI" onclick="setFlowState('market','KOSPI')" class="px-2 py-1 rounded-md font-bold bg-sky-500 text-white">코스피</button>
-                            <button id="fmkt-KOSDAQ" onclick="setFlowState('market','KOSDAQ')" class="px-2 py-1 rounded-md font-semibold text-slate-400">코스닥</button>
-                        </div>
-                        <div class="flex bg-surface2 p-0.5 rounded-lg border border-slate-800">
-                            <button id="fmode-weekly" onclick="setFlowState('mode','weekly')" class="px-2 py-1 rounded-md font-bold bg-slate-700 text-white">주간+4주선</button>
-                            <button id="fmode-daily" onclick="setFlowState('mode','daily')" class="px-2 py-1 rounded-md font-semibold text-slate-400">일간(40일)</button>
-                            <button id="fmode-cum" onclick="setFlowState('mode','cum')" class="px-2 py-1 rounded-md font-semibold text-slate-400">누적(120일)</button>
-                        </div>
-                        <div class="flex bg-surface2 p-0.5 rounded-lg border border-slate-800">
-                            <button id="fscope-combined" onclick="setFlowState('scope','combined')" class="px-2 py-1 rounded-md font-bold bg-emerald-600 text-white">KRX+NXT</button>
-                            <button id="fscope-krx" onclick="setFlowState('scope','krx')" class="px-2 py-1 rounded-md font-semibold text-slate-400">KRX만</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Flow KPI Strip -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 num">
-                    <div class="bg-surface2/90 rounded-xl border border-slate-800/80 px-3 py-2">
-                        <div class="text-[10px] text-slate-400">최근 거래일 외인</div>
-                        <div id="fl-day-f" class="text-sm font-bold mt-0.5">-</div>
-                        <div id="fl-day-sub" class="text-[10px] text-slate-500 truncate">-</div>
-                    </div>
-                    <div class="bg-surface2/90 rounded-xl border border-slate-800/80 px-3 py-2">
-                        <div class="text-[10px] text-slate-400">이번 주 외인 vs 4주선</div>
-                        <div id="fl-wk-f" class="text-sm font-bold mt-0.5">-</div>
-                        <div id="fl-wk-ma4" class="text-[10px] text-sky-300 truncate">-</div>
-                    </div>
-                    <div class="bg-surface2/90 rounded-xl border border-slate-800/80 px-3 py-2">
-                        <div class="text-[10px] text-slate-400">연속 흐름 · 최근 5일</div>
-                        <div id="fl-streak" class="text-sm font-bold mt-0.5">-</div>
-                        <div id="fl-last5" class="text-[10px] text-slate-400 truncate">-</div>
-                    </div>
-                    <div class="bg-surface2/90 rounded-xl border border-slate-800/80 px-3 py-2">
-                        <div class="text-[10px] text-slate-400">최근 거래일 개인 / 기관</div>
-                        <div id="fl-day-ri" class="text-xs sm:text-sm font-bold mt-0.5 truncate">-</div>
-                        <div id="fl-combo" class="text-[10px] text-emerald-400 truncate">-</div>
-                    </div>
-                </div>
-
-                <div class="chart-box-flow">
-                    <canvas id="investorFlowChart"></canvas>
-                </div>
-            </section>
-
-            <!-- SLIDE 3~21: 25개 실제 시계열 지표 차트 카드 그리드 -->
-            <div id="indicator-charts-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4"></div>
         </main>
 
         <!-- =================================================================== -->
@@ -703,7 +717,7 @@
         // Global State
         // =====================================================================
         let currentData = window.LATEST_INDICATOR_DATA || null;
-        let activeMainTab = 'briefing';
+        let activeMainTab = 'charts';
         let activeGroup = 'all';
         let globalTfMode = 'default'; // 'default' | 'daily' | 'weekly'
         let globalOverlays = { bb: true, ma: true, cloud: false };
@@ -830,6 +844,7 @@
         // =====================================================================
         function renderHero(data) {
             const syn = data.synthesis || {};
+            const act = syn.action_signal || {};
             const ind = data.indicators || {};
             const kf = (data.investor_flows || {}).KOSPI || {};
 
@@ -841,11 +856,22 @@
                 amber: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
                 rose: 'bg-rose-500/20 text-rose-300 border-rose-500/40'
             };
+            const borderColors = {
+                emerald: 'border-l-emerald-400',
+                sky: 'border-l-sky-400',
+                amber: 'border-l-amber-400',
+                rose: 'border-l-rose-400'
+            };
+            const colKey = act.color || syn.tone_color || 'sky';
+            document.getElementById('hero-card').className =
+                `bg-surface rounded-2xl border border-slate-800/90 border-l-4 ${borderColors[colKey] || 'border-l-sky-400'} p-3.5 sm:p-4 shadow-lg space-y-2.5`;
+
             const pill = document.getElementById('hero-tone-pill');
-            pill.textContent = syn.tone_label || '-';
-            pill.className = `text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${toneColors[syn.tone_color] || toneColors.sky}`;
+            pill.textContent = act.badge || syn.tone_label || '-';
+            pill.className = `text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${toneColors[colKey] || toneColors.sky}`;
             document.getElementById('hero-bankkul-pill').textContent = `반꿀이 주식 ${syn.bankkul_equity_pct ?? '-'}% : 현금 ${syn.bankkul_cash_pct ?? '-'}%`;
-            document.getElementById('hero-headline').textContent = syn.headline || '-';
+            document.getElementById('hero-dip-pill').textContent = `분할매수 낙폭 ${syn.dip_buy_band || '-'}`;
+            document.getElementById('hero-headline').textContent = act.summary || syn.headline || '-';
             document.getElementById('hero-score').textContent = syn.score ?? '--';
             document.getElementById('hero-score-bar').style.width = `${Math.max(4, Math.min(100, syn.score || 0))}%`;
             const dl = syn.deltas || {};
@@ -853,6 +879,21 @@
             const d5 = dl.score_delta_5d ?? 0;
             document.getElementById('hero-score-delta').innerHTML =
                 `전일 <span class="${d1 > 0 ? 'text-emerald-400' : (d1 < 0 ? 'text-rose-400' : 'text-slate-400')}">${d1 >= 0 ? '+' : ''}${d1}</span> · 5일 <span class="${d5 > 0 ? 'text-emerald-400' : (d5 < 0 ? 'text-rose-400' : 'text-slate-400')}">${d5 >= 0 ? '+' : ''}${d5}</span>`;
+
+            // Today's 1-Line Turning Point Strip
+            const trans = dl.transitions || [];
+            const stripEl = document.getElementById('hero-delta-strip');
+            if (trans.length) {
+                stripEl.innerHTML = `<span class="shrink-0 text-[10px] font-bold text-slate-400 uppercase">오늘 변곡점</span>` + trans.slice(0, 4).map(tr => {
+                    const cls = tr.level === 'BULL'
+                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-200'
+                        : (tr.level === 'ALERT' ? 'bg-rose-500/20 border-rose-500/40 text-rose-200' : 'bg-amber-500/15 border-amber-500/35 text-amber-200');
+                    const ic = tr.level === 'BULL' ? '🔥' : (tr.level === 'ALERT' ? '🚨' : '🔔');
+                    return `<span class="shrink-0 px-2 py-0.5 rounded-lg border ${cls}">${ic} ${tr.text}</span>`;
+                }).join('');
+            } else {
+                stripEl.innerHTML = `<span class="text-[10px] text-slate-400">⚡ 오늘 신규 임계값 돌파/이탈 없음 — 기존 추세 유지 (${syn.divergence_note || ''})</span>`;
+            }
 
             // 4 Quick KPIs
             const lw = kf.latest_week || {};
@@ -1087,9 +1128,7 @@
             document.getElementById('delta-top-up').innerHTML = renderMoverPills(dl.top_up);
             document.getElementById('delta-top-down').innerHTML = renderMoverPills(dl.top_down);
 
-            // 0-C. 90일 선행 추이 차트
-            renderScoreHistoryChart(data);
-
+            // 0-C. 90일 선행 추이 차트는 차트 탭 STEP 1에서 렌더링
             // 1. 논란 종결표
             const rows = syn.verdict_table || [];
             document.getElementById('verdict-mobile').innerHTML = rows.map(r => {
@@ -1240,7 +1279,12 @@
         function renderChartsTab(data) {
             const showFlow = (activeGroup === 'all' || activeGroup === 'flow');
             document.getElementById('flow-section').classList.toggle('hidden', !showFlow);
-            if (showFlow) renderInvestorFlowChart(data);
+            if (showFlow) {
+                renderInvestorFlowChart(data);
+                renderScoreHistoryChart(data);
+                const act = (data.synthesis || {}).action_signal || {};
+                document.getElementById('hist-action-text').textContent = act.summary || (data.synthesis || {}).headline || '-';
+            }
             renderIndicatorCards(data);
         }
 
@@ -1276,6 +1320,8 @@
 
             document.getElementById('fl-day-ri').innerHTML = `<span class="${pctColor(dayR)}">개 ${fmtEok(dayR)}</span> / <span class="${pctColor(dayI)}">기 ${fmtEok(dayI)}</span>`;
             document.getElementById('fl-combo').textContent = flow.ideal_combo ? '✨ 외인↑ + 개인↓ 최상 수급' : '일반 수급 분포';
+            document.getElementById('fl-comment').textContent = flow.comment || '외국인 주간 순매수 vs 4주 이동평균선 비교';
+            document.getElementById('fl-action').textContent = flow.action || '외인 4주선 상향 돌파 시 숏 철회 · 하향 이탈 시 방어 전환.';
 
             const ctx = document.getElementById('investorFlowChart').getContext('2d');
             if (flowChartInst) flowChartInst.destroy();
@@ -1457,70 +1503,137 @@
             return { dates, datasets };
         }
 
+        const FLOW_STAGES = [
+            {
+                key: 'equity',
+                step: 'STEP 2',
+                title: '한·미·일 주가지수 — 수급이 가격 추세에 안착했는가?',
+                desc: '주봉 60주선(강세/약세장 레짐)과 일봉 20일선(3영업일 안착)을 분리해 단기 반등인지 추세 전환인지 판별합니다.'
+            },
+            {
+                key: 'macro',
+                step: 'STEP 3',
+                title: '매크로 코어 (환율·금리·유가) — 거시 압력이 증시를 밀어주는가?',
+                desc: '원/달러(1,320/1,365 분기선), 미10Y(5.0%), 미2Y<기준금리 공식, 한·미 금리 디커플링, WTI 120일선을 점검합니다.'
+            },
+            {
+                key: 'semi',
+                step: 'STEP 4',
+                title: '국내 반도체 투톱 (삼성전자·SK하이닉스) — 주도주가 지수를 이끄는가?',
+                desc: '코스피 시총 핵심 반도체 투톱의 20일선 안착과 기준 가격대(삼전 20만원 · 하이닉스 100만원) 대응을 확인합니다.'
+            },
+            {
+                key: 'risk',
+                step: 'STEP 5',
+                title: '글로벌 리스크 · 크레딧 선행 프록시 & 변동성 — 2~3개월 뒤 충격은 없는가?',
+                desc: '주식보다 먼저 꺾이는 선행 경보기(엔화 160선 · 오라클 $100 · 일본30Y · 골드 이격 · 루피아 · 소뱅 · BTC · SOX · VIX)를 최종 점검합니다.'
+            }
+        ];
+
+        function buildSingleCardHtml(it) {
+            const id = it.id;
+            const m = it.metrics || {};
+            const st = statusStyle(m.status);
+            const ov = cardOverrides[id] || {};
+            const tf = ov.tf || (globalTfMode === 'default' ? (it.default_tf || 'daily') : globalTfMode);
+            const inv = Boolean(ov.invert);
+            const pStr = fmtPrice(m.price, it.decimals, it.unit);
+            const badgesHtml = (m.badges || []).map(b =>
+                `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-300 border border-slate-700/70">${b}</span>`
+            ).join('');
+            const actBoxCls = m.status === 'ALERT' || m.status === 'BEAR'
+                ? 'text-rose-200 border-t border-rose-500/20'
+                : (m.status === 'BULL' ? 'text-emerald-200 border-t border-emerald-500/20' : 'text-amber-200 border-t border-slate-800/80');
+            const actLabelCls = m.status === 'ALERT' || m.status === 'BEAR'
+                ? 'text-rose-400'
+                : (m.status === 'BULL' ? 'text-emerald-400' : 'text-amber-300');
+
+            return `
+                <article class="bg-surface rounded-2xl border border-slate-800/90 p-3.5 sm:p-4 shadow-lg flex flex-col gap-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">#${String(it.slide).padStart(2, '0')}</span>
+                                <h3 class="text-sm font-extrabold text-slate-100 truncate">${it.name}</h3>
+                                <span class="text-[10px] font-mono text-slate-500">${it.ticker}</span>
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${st.cls}">${st.label}</span>
+                            </div>
+                            <div class="flex items-baseline gap-2 mt-1 num">
+                                <span class="text-lg font-extrabold text-white">${pStr}</span>
+                                <span class="text-xs font-bold ${pctColor(m.change_1d_pct)}">${fmtSignedPct(m.change_1d_pct, 2)}</span>
+                                <span class="text-[11px] text-slate-400">1W <strong class="${pctColor(m.change_1w_pct)}">${fmtSignedPct(m.change_1w_pct, 1)}</strong></span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0 text-[10px]">
+                            <button onclick="toggleCardTf('${id}')" class="px-2 py-1 rounded-lg bg-surface2 hover:bg-slate-800 border border-slate-700 font-bold ${tf === 'weekly' ? 'text-amber-300' : 'text-sky-300'}" title="일봉/주봉 전환">${tf === 'weekly' ? '주봉' : '일봉'}</button>
+                            <button onclick="toggleCardInvert('${id}')" class="px-2 py-1 rounded-lg border font-bold transition ${inv ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-surface2 hover:bg-slate-800 border-slate-700 text-slate-400'}" title="차트 상하 반전 (편향 검증)">⇅</button>
+                            <button onclick="openDetailModal('${id}')" class="px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 font-bold" title="MACD·구름대 확대"><i class="fa-solid fa-expand"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="chart-box-sm">
+                        <canvas id="chart-${id}"></canvas>
+                    </div>
+
+                    <div class="flex items-center gap-1 flex-wrap">${badgesHtml}${inv ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35">⇅ 상하반전됨</span>' : ''}</div>
+                    <div class="rounded-xl bg-surface2/85 border border-slate-800/85 p-2.5 space-y-1.5 text-[11px] leading-relaxed">
+                        <div class="text-slate-300"><span class="font-bold text-sky-300 mr-1">📊 해석</span>${m.comment || it.role}</div>
+                        ${m.action ? `<div class="pt-1 ${actBoxCls}"><span class="font-bold ${actLabelCls} mr-1">🎯 행동</span>${m.action}</div>` : ''}
+                    </div>
+                </article>
+            `;
+        }
+
         function renderIndicatorCards(data) {
             // Destroy existing small card charts cleanly
             Object.values(cardCharts).forEach(ch => ch && ch.destroy());
             cardCharts = {};
 
-            const grid = document.getElementById('indicator-charts-grid');
+            const container = document.getElementById('indicator-charts-grid');
             if (activeGroup === 'flow') {
-                grid.innerHTML = '';
+                container.innerHTML = '';
                 return;
             }
 
-            const order = (data.indicator_order || []).filter(id => {
-                const it = (data.indicators || {})[id];
-                if (!it) return false;
-                return activeGroup === 'all' || it.group === activeGroup;
-            });
+            const stagesToShow = FLOW_STAGES.filter(st => activeGroup === 'all' || st.key === activeGroup);
+            const allRenderedIds = [];
 
-            grid.innerHTML = order.map(id => {
-                const it = data.indicators[id];
-                const m = it.metrics || {};
-                const st = statusStyle(m.status);
-                const ov = cardOverrides[id] || {};
-                const tf = ov.tf || (globalTfMode === 'default' ? (it.default_tf || 'daily') : globalTfMode);
-                const inv = Boolean(ov.invert);
-                const pStr = fmtPrice(m.price, it.decimals, it.unit);
-                const badgesHtml = (m.badges || []).map(b =>
-                    `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-300 border border-slate-700/70">${b}</span>`
-                ).join('');
+            container.innerHTML = stagesToShow.map(stage => {
+                const items = (data.indicator_order || [])
+                    .map(id => (data.indicators || {})[id])
+                    .filter(it => it && it.group === stage.key);
+                if (!items.length) return '';
+
+                items.forEach(it => allRenderedIds.push(it.id));
+                const bullCnt = items.filter(it => it.metrics?.status === 'BULL').length;
+                const watchCnt = items.filter(it => it.metrics?.status === 'WATCH').length;
+                const alertCnt = items.filter(it => ['ALERT', 'BEAR'].includes(it.metrics?.status)).length;
 
                 return `
-                    <article class="bg-surface rounded-2xl border border-slate-800/90 p-3.5 sm:p-4 shadow-lg flex flex-col gap-2.5">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">#${String(it.slide).padStart(2, '0')}</span>
-                                    <h3 class="text-sm font-extrabold text-slate-100 truncate">${it.name}</h3>
-                                    <span class="text-[10px] font-mono text-slate-500">${it.ticker}</span>
-                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${st.cls}">${st.label}</span>
+                    <section class="space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 px-1 pt-1 border-t border-slate-800/80">
+                            <div class="space-y-0.5 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-sky-300 text-[11px] font-extrabold shrink-0">${stage.step}</span>
+                                    <h2 class="text-sm sm:text-base font-extrabold text-white">${stage.title}</h2>
                                 </div>
-                                <div class="flex items-baseline gap-2 mt-1 num">
-                                    <span class="text-lg font-extrabold text-white">${pStr}</span>
-                                    <span class="text-xs font-bold ${pctColor(m.change_1d_pct)}">${fmtSignedPct(m.change_1d_pct, 2)}</span>
-                                    <span class="text-[11px] text-slate-400">1W <strong class="${pctColor(m.change_1w_pct)}">${fmtSignedPct(m.change_1w_pct, 1)}</strong></span>
-                                </div>
+                                <p class="text-[11px] text-slate-400">${stage.desc}</p>
                             </div>
-                            <div class="flex items-center gap-1 shrink-0 text-[10px]">
-                                <button onclick="toggleCardTf('${id}')" class="px-2 py-1 rounded-lg bg-surface2 hover:bg-slate-800 border border-slate-700 font-bold ${tf === 'weekly' ? 'text-amber-300' : 'text-sky-300'}" title="일봉/주봉 전환">${tf === 'weekly' ? '주봉' : '일봉'}</button>
-                                <button onclick="toggleCardInvert('${id}')" class="px-2 py-1 rounded-lg border font-bold transition ${inv ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-surface2 hover:bg-slate-800 border-slate-700 text-slate-400'}" title="차트 상하 반전 (편향 검증)">⇅</button>
-                                <button onclick="openDetailModal('${id}')" class="px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 font-bold" title="MACD·구름대 확대"><i class="fa-solid fa-expand"></i></button>
+                            <div class="flex items-center gap-1.5 text-[10px] font-bold shrink-0 num">
+                                ${bullCnt ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">우호 ${bullCnt}</span>` : ''}
+                                ${watchCnt ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">주의 ${watchCnt}</span>` : ''}
+                                ${alertCnt ? `<span class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/35">경보 ${alertCnt}</span>` : ''}
                             </div>
                         </div>
-
-                        <div class="chart-box-sm">
-                            <canvas id="chart-${id}"></canvas>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4">
+                            ${items.map(it => buildSingleCardHtml(it)).join('')}
                         </div>
-
-                        <div class="flex items-center gap-1 flex-wrap">${badgesHtml}${inv ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35">⇅ 상하반전됨</span>' : ''}</div>
-                        <p class="text-[11px] text-slate-300 bg-surface2/75 rounded-xl px-2.5 py-2 border border-slate-800/80 leading-relaxed">${m.comment || it.role}</p>
-                    </article>
+                    </section>
                 `;
             }).join('');
 
             // Render Chart.js onto each canvas
-            order.forEach(id => drawSingleCardChart(id));
+            allRenderedIds.forEach(id => drawSingleCardChart(id));
         }
 
         function drawSingleCardChart(id) {
@@ -1922,7 +2035,12 @@
                 </div>
             `).join('');
 
-            document.getElementById('dm-comment').innerHTML = `<strong class="text-sky-300 mr-1"><i class="fa-solid fa-comment-dots"></i> 지표 진단:</strong> ${m.comment || it.role}`;
+            document.getElementById('dm-comment').innerHTML = `
+                <div class="space-y-1.5">
+                    <div><strong class="text-sky-300 mr-1">📊 차트 해석:</strong> ${m.comment || it.role}</div>
+                    ${m.action ? `<div class="pt-1.5 border-t border-sky-500/20 text-emerald-200"><strong class="text-emerald-400 mr-1">🎯 행동 방향:</strong> ${m.action}</div>` : ''}
+                </div>
+            `;
         }
 
         // =====================================================================
