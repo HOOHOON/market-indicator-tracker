@@ -87,12 +87,13 @@
                     </div>
                     <h2 id="hero-headline" class="text-base sm:text-xl font-extrabold tracking-tight text-white leading-snug">실시간 지표를 분석하고 있습니다...</h2>
                 </div>
-                <div class="sm:text-right shrink-0 flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800/80">
+                <div class="sm:text-right shrink-0 flex sm:flex-col items-center sm:items-end justify-between gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800/80">
                     <div class="text-[11px] text-slate-400">지표 종합 점수</div>
                     <div class="flex items-baseline gap-1 num">
                         <span id="hero-score" class="text-2xl sm:text-3xl font-extrabold text-sky-400">--</span>
                         <span class="text-xs text-slate-500">/ 100</span>
                     </div>
+                    <div id="hero-score-delta" class="text-[10px] font-semibold text-slate-400 num">전일 - · 5일 -</div>
                 </div>
             </div>
 
@@ -175,6 +176,87 @@
         <!-- TAB 1: 종합 브리핑 & 논란 종결표                                      -->
         <!-- =================================================================== -->
         <main id="panel-briefing" class="space-y-3.5 sm:space-y-4">
+
+            <!-- UPGRADE 2: 🚦 매수·매도 행동 신호등 (Action Signal Card) -->
+            <section id="action-signal-card" class="bg-surface rounded-2xl border border-slate-800/90 border-l-4 border-l-sky-400 p-4 sm:p-5 shadow-lg space-y-3.5">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                    <div class="space-y-1">
+                        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">오늘의 매수·매도 행동 신호등</div>
+                        <h3 id="act-badge" class="text-base sm:text-lg font-extrabold text-sky-300 leading-snug">신호 계산 중...</h3>
+                        <p id="act-summary" class="text-xs text-slate-300 leading-relaxed">-</p>
+                    </div>
+                    <span id="act-code-pill" class="shrink-0 self-start text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/35">-</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                    <div class="bg-emerald-950/20 border border-emerald-500/25 rounded-xl p-3 space-y-1.5">
+                        <div class="font-bold text-emerald-300 flex items-center gap-1.5"><i class="fa-solid fa-arrow-trend-up text-[11px]"></i> 매수 · 비중확대 트리거</div>
+                        <ul id="act-buy-triggers" class="space-y-1 text-[11px] text-slate-300 leading-relaxed"></ul>
+                    </div>
+                    <div class="bg-rose-950/20 border border-rose-500/25 rounded-xl p-3 space-y-1.5">
+                        <div class="font-bold text-rose-300 flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-[11px]"></i> 매도 · 분할익절 · 방어 트리거</div>
+                        <ul id="act-sell-triggers" class="space-y-1 text-[11px] text-slate-300 leading-relaxed"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- UPGRADE 1: ⚡ 어제 대비 변화(Delta) & 신규 변곡점 -->
+            <section class="bg-surface rounded-2xl border border-slate-800/90 p-4 sm:p-5 shadow-lg space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-100 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-sky-500/15 text-sky-400 text-xs flex items-center justify-center"><i class="fa-solid fa-wave-square"></i></span>
+                            <span>어제 대비 변화(Delta) · 신규 변곡점</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">전일 대비 새로 돌파·이탈한 임계값/이평선과 오늘 가장 크게 움직인 지표</p>
+                    </div>
+                    <div id="delta-score-pills" class="flex items-center gap-1.5 text-[11px] num"></div>
+                </div>
+
+                <div id="delta-transitions-list" class="space-y-1.5"></div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <div class="bg-surface2/80 rounded-xl border border-slate-800/80 p-2.5 space-y-1.5">
+                        <div class="text-[10px] font-bold text-rose-300">▲ 오늘 일간 상승 TOP 3</div>
+                        <div id="delta-top-up" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                    <div class="bg-surface2/80 rounded-xl border border-slate-800/80 p-2.5 space-y-1.5">
+                        <div class="text-[10px] font-bold text-sky-300">▼ 오늘 일간 하락 TOP 3</div>
+                        <div id="delta-top-down" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- UPGRADE 3: 📈 지표 종합 점수 vs 코스피 90일 선행 추이 그래프 -->
+            <section class="bg-surface rounded-2xl border border-slate-800/90 p-4 sm:p-5 shadow-lg space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-100 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-300 text-xs flex items-center justify-center"><i class="fa-solid fa-chart-area"></i></span>
+                            <span>지표 점수 vs 코스피 · 90일 선행 추이</span>
+                        </h3>
+                        <p id="hist-divergence-note" class="text-[11px] text-sky-300 mt-0.5">선행 다이버전스 분석 중...</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <div class="flex bg-surface2 p-0.5 rounded-lg border border-slate-800">
+                            <button id="hright-kospi" onclick="setHistState('right','kospi')" class="px-2 py-1 rounded-md font-bold bg-sky-500 text-white">코스피 겹쳐보기</button>
+                            <button id="hright-flow" onclick="setHistState('right','flow')" class="px-2 py-1 rounded-md font-semibold text-slate-400">외인 5일 수급</button>
+                        </div>
+                        <div class="flex bg-surface2 p-0.5 rounded-lg border border-slate-800">
+                            <button id="hdays-30" onclick="setHistState('days',30)" class="px-2 py-1 rounded-md font-semibold text-slate-400">30일</button>
+                            <button id="hdays-60" onclick="setHistState('days',60)" class="px-2 py-1 rounded-md font-semibold text-slate-400">60일</button>
+                            <button id="hdays-90" onclick="setHistState('days',90)" class="px-2 py-1 rounded-md font-bold bg-slate-700 text-white">90일</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-box-cross">
+                    <canvas id="scoreHistoryChart"></canvas>
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-slate-500 flex-wrap gap-1">
+                    <span>※ 최근 90거래일 실제 시계열로 자동 백필되며, 매일 평일 애프터마켓 마감 후(20:17 KST)·일요일(20:07 KST) 자동 누적됩니다.</span>
+                    <span>기준선: 60+ 우호 · 40- 경계</span>
+                </div>
+            </section>
 
             <!-- 논란 종결표 -->
             <section class="bg-surface rounded-2xl border border-slate-800/90 p-4 sm:p-5 shadow-lg space-y-3">
@@ -631,6 +713,8 @@
         let tableSort = 'slide';
 
         // Chart.js instances registry
+        let scoreHistInst = null;
+        let histState = { right: 'kospi', days: 90 };
         let flowChartInst = null;
         let cardCharts = {};
         let crossCharts = {};
@@ -764,6 +848,11 @@
             document.getElementById('hero-headline').textContent = syn.headline || '-';
             document.getElementById('hero-score').textContent = syn.score ?? '--';
             document.getElementById('hero-score-bar').style.width = `${Math.max(4, Math.min(100, syn.score || 0))}%`;
+            const dl = syn.deltas || {};
+            const d1 = dl.score_delta_1d ?? 0;
+            const d5 = dl.score_delta_5d ?? 0;
+            document.getElementById('hero-score-delta').innerHTML =
+                `전일 <span class="${d1 > 0 ? 'text-emerald-400' : (d1 < 0 ? 'text-rose-400' : 'text-slate-400')}">${d1 >= 0 ? '+' : ''}${d1}</span> · 5일 <span class="${d5 > 0 ? 'text-emerald-400' : (d5 < 0 ? 'text-rose-400' : 'text-slate-400')}">${d5 >= 0 ? '+' : ''}${d5}</span>`;
 
             // 4 Quick KPIs
             const lw = kf.latest_week || {};
@@ -800,9 +889,206 @@
             document.getElementById('kpi-macro-sub').textContent = `미2Y ${fmtPrice(u2.price, 2, '%')} · 한3Y ${fmtPrice((ind.KR3Y?.metrics)?.price, 2, '%')}`;
         }
 
+        function setHistState(k, v) {
+            histState[k] = v;
+            ['kospi', 'flow'].forEach(m => {
+                document.getElementById(`hright-${m}`).className = histState.right === m ? 'px-2 py-1 rounded-md font-bold bg-sky-500 text-white' : 'px-2 py-1 rounded-md font-semibold text-slate-400';
+            });
+            [30, 60, 90].forEach(d => {
+                document.getElementById(`hdays-${d}`).className = histState.days === d ? 'px-2 py-1 rounded-md font-bold bg-slate-700 text-white' : 'px-2 py-1 rounded-md font-semibold text-slate-400';
+            });
+            if (currentData) renderScoreHistoryChart(currentData);
+        }
+
+        function renderScoreHistoryChart(data) {
+            const syn = data.synthesis || {};
+            const allHist = syn.score_history || [];
+            document.getElementById('hist-divergence-note').textContent = syn.divergence_note || '90거래일 선행 추이';
+            if (!allHist.length) return;
+
+            const slice = allHist.slice(-histState.days);
+            const labels = slice.map(h => h.date.slice(5));
+            const scores = slice.map(h => h.score);
+            const isFlow = histState.right === 'flow';
+
+            const datasets = [
+                {
+                    type: 'line',
+                    label: '지표 종합 점수 (0~100)',
+                    data: scores,
+                    yAxisID: 'y',
+                    borderColor: '#38bdf8',
+                    backgroundColor: 'rgba(56, 189, 248, 0.12)',
+                    fill: true,
+                    borderWidth: 2.4,
+                    pointRadius: 0,
+                    tension: 0.2,
+                    order: 1
+                },
+                {
+                    type: 'line',
+                    label: '우호 기준(60)',
+                    data: labels.map(() => 60),
+                    yAxisID: 'y',
+                    borderColor: 'rgba(52, 211, 153, 0.4)',
+                    borderWidth: 1,
+                    borderDash: [4, 4],
+                    pointRadius: 0,
+                    order: 3
+                },
+                {
+                    type: 'line',
+                    label: '경계 기준(40)',
+                    data: labels.map(() => 40),
+                    yAxisID: 'y',
+                    borderColor: 'rgba(251, 113, 133, 0.4)',
+                    borderWidth: 1,
+                    borderDash: [4, 4],
+                    pointRadius: 0,
+                    order: 3
+                }
+            ];
+
+            if (isFlow) {
+                const f5 = slice.map(h => h.foreign_5d_eok);
+                datasets.push({
+                    type: 'bar',
+                    label: '외인 5일 순매수(억)',
+                    data: f5,
+                    yAxisID: 'y1',
+                    backgroundColor: f5.map(v => v >= 0 ? 'rgba(244, 63, 94, 0.45)' : 'rgba(148, 163, 184, 0.35)'),
+                    borderRadius: 2,
+                    order: 2
+                });
+            } else {
+                datasets.push({
+                    type: 'line',
+                    label: '코스피 지수',
+                    data: slice.map(h => h.kospi),
+                    yAxisID: 'y1',
+                    borderColor: '#fbbf24',
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    tension: 0.15,
+                    order: 1
+                });
+            }
+
+            if (scoreHistInst) scoreHistInst.destroy();
+            scoreHistInst = new Chart(document.getElementById('scoreHistoryChart').getContext('2d'), {
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#cbd5e1',
+                                boxWidth: 12,
+                                font: { size: 11 },
+                                filter: (it) => !it.text.includes('기준(')
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.96)',
+                            borderColor: 'rgba(56, 189, 248, 0.4)',
+                            borderWidth: 1,
+                            filter: (item) => !item.dataset.label.includes('기준('),
+                            callbacks: {
+                                label: (c) => {
+                                    if (c.dataset.label.includes('점수')) return `${c.dataset.label}: ${c.parsed.y}점`;
+                                    if (c.dataset.label.includes('순매수')) return `${c.dataset.label}: ${fmtEok(c.parsed.y)}`;
+                                    return `${c.dataset.label}: ${fmtPrice(c.parsed.y, 2, 'pt')}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(30,41,59,0.4)' }, ticks: { color: '#94a3b8', font: { size: 10 }, maxTicksLimit: 9 } },
+                        y: {
+                            position: 'left',
+                            min: 0,
+                            max: 100,
+                            grid: { color: 'rgba(30,41,59,0.5)' },
+                            ticks: { color: '#38bdf8', font: { size: 10 }, stepSize: 20 }
+                        },
+                        y1: {
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: {
+                                color: isFlow ? '#fb7185' : '#fbbf24',
+                                font: { size: 10 },
+                                callback: (v) => isFlow ? fmtEok(v) : Number(v).toLocaleString('en-US')
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
         function renderBriefing(data) {
             const syn = data.synthesis || {};
             const ind = data.indicators || {};
+
+            // 0-A. 매수·매도 행동 신호등
+            const act = syn.action_signal || {};
+            const actBorder = { emerald: 'border-l-emerald-400', sky: 'border-l-sky-400', amber: 'border-l-amber-400', rose: 'border-l-rose-400' };
+            const actText = { emerald: 'text-emerald-300', sky: 'text-sky-300', amber: 'text-amber-300', rose: 'text-rose-300' };
+            const actPill = {
+                emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+                sky: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
+                amber: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+                rose: 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+            };
+            const actCard = document.getElementById('action-signal-card');
+            actCard.className = `bg-surface rounded-2xl border border-slate-800/90 border-l-4 ${actBorder[act.color] || 'border-l-sky-400'} p-4 sm:p-5 shadow-lg space-y-3.5`;
+            const actBadge = document.getElementById('act-badge');
+            actBadge.textContent = act.badge || syn.tone_label || '-';
+            actBadge.className = `text-base sm:text-lg font-extrabold leading-snug ${actText[act.color] || 'text-sky-300'}`;
+            document.getElementById('act-summary').textContent = act.summary || syn.headline || '-';
+            const cp = document.getElementById('act-code-pill');
+            cp.textContent = `반꿀이 ${syn.bankkul_equity_pct ?? '-'}% : ${syn.bankkul_cash_pct ?? '-'}%`;
+            cp.className = `shrink-0 self-start text-[11px] font-bold px-2.5 py-1 rounded-full border num ${actPill[act.color] || actPill.sky}`;
+
+            document.getElementById('act-buy-triggers').innerHTML = (act.buy_triggers || []).map(t => `<li>• ${t}</li>`).join('');
+            document.getElementById('act-sell-triggers').innerHTML = (act.sell_triggers || []).map(t => `<li>• ${t}</li>`).join('');
+
+            // 0-B. 어제 대비 변화(Delta) & 신규 변곡점
+            const dl = syn.deltas || {};
+            const d1 = dl.score_delta_1d ?? 0;
+            const d5 = dl.score_delta_5d ?? 0;
+            document.getElementById('delta-score-pills').innerHTML = `
+                <span class="px-2 py-0.5 rounded-lg border ${d1 >= 0 ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-rose-500/15 border-rose-500/30 text-rose-300'} font-bold">전일 ${d1 >= 0 ? '+' : ''}${d1}점</span>
+                <span class="px-2 py-0.5 rounded-lg border ${d5 >= 0 ? 'bg-sky-500/15 border-sky-500/30 text-sky-300' : 'bg-amber-500/15 border-amber-500/30 text-amber-300'} font-bold">5일 ${d5 >= 0 ? '+' : ''}${d5}점</span>
+            `;
+            const trans = dl.transitions || [];
+            document.getElementById('delta-transitions-list').innerHTML = trans.length ? trans.map(tr => {
+                const cls = tr.level === 'BULL'
+                    ? 'bg-emerald-950/25 border-emerald-500/35 text-emerald-200'
+                    : (tr.level === 'ALERT' ? 'bg-rose-950/30 border-rose-500/40 text-rose-200' : 'bg-amber-950/25 border-amber-500/35 text-amber-200');
+                const ic = tr.level === 'BULL' ? '🔥' : (tr.level === 'ALERT' ? '🚨' : '🔔');
+                return `
+                    <div class="rounded-xl border px-3 py-2 text-xs flex items-center gap-2 ${cls}">
+                        <span>${ic}</span>
+                        <span class="font-bold shrink-0">[${tr.tag}]</span>
+                        <span>${tr.text}</span>
+                    </div>
+                `;
+            }).join('') : `<div class="bg-surface2/80 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-400">오늘 새로 돌파·이탈한 주요 임계값/이평선은 없습니다 (기존 추세 유지).</div>`;
+
+            const renderMoverPills = (list) => (list || []).map(m => `
+                <button onclick="openDetailModal('${m.id}')" class="px-2 py-1 rounded-lg bg-surface border border-slate-700/80 hover:border-sky-500/50 text-[11px] num transition">
+                    <span class="font-bold text-slate-200">${m.name}</span>
+                    <span class="ml-1 font-bold ${pctColor(m.change_1d_pct)}">${fmtSignedPct(m.change_1d_pct, 2)}</span>
+                </button>
+            `).join('');
+            document.getElementById('delta-top-up').innerHTML = renderMoverPills(dl.top_up);
+            document.getElementById('delta-top-down').innerHTML = renderMoverPills(dl.top_down);
+
+            // 0-C. 90일 선행 추이 차트
+            renderScoreHistoryChart(data);
 
             // 1. 논란 종결표
             const rows = syn.verdict_table || [];

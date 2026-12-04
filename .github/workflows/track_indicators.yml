@@ -1,8 +1,13 @@
 name: 지표추적자 실시간 수집 & 텔레그램 보고
 
 on:
-  # GitHub Actions 자체 schedule(cron)은 지연이 발생할 수 있어
-  # 주식 포트폴리오와 동일하게 workflow_dispatch + 외부 크론(cron-job.org 등)으로 정시 호출합니다.
+  schedule:
+    # 평일 20:17 KST (UTC 11:17) — NXT 애프터마켓(20:00) 마감 후 일일 최종 수급·지표 자동 보고
+    # 정각(:00) 혼잡을 피해 오프피크 분(:17, :07)으로 설정하여 GitHub Actions 지연을 최소화합니다.
+    - cron: '17 11 * * 1-5'
+    # 일요일 20:07 KST (UTC 11:07) — 주봉 마감 확정판 & 차주 전략 자동 보고
+    - cron: '7 11 * * 0'
+  # 수동 실행 및 원할 경우 외부 크론(cron-job.org 등) 정시 호출도 언제든 가능
   workflow_dispatch:
 
 permissions:

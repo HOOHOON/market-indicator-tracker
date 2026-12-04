@@ -969,6 +969,355 @@ def analyze_indicator(meta, daily_bars, weekly_bars, d_tech, w_tech, thresholds,
     }
 
 
+def _lookup_prev_on_or_before(dates, values, target_date):
+    """정렬된 dates 배열에서 target_date 이하 가장 최근 값 반환"""
+    lo, hi = 0, len(dates) - 1
+    ans = -1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if dates[mid] <= target_date:
+            ans = mid
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    if ans == -1:
+        return None
+    return values[ans]
+
+
+def compute_score_history(indicators_map, kospi_flow, config, max_days=90):
+    """
+    최근 ~90거래일치 실제 일별 지표 종합 점수(0~100)를 과거 시계열로 백필 계산.
+    → 첫 실행일부터 '지표 종합 점수 vs 코스피 vs 외국인 수급' 선행 추이 그래프를 즉시 제공!
+    """
+    th = config.get("thresholds", {})
+    ref = config.get("reference_rates", {})
+    ffr = ref.get("us_ffr_upper", 4.0)
+
+    ks = indicators_map.get("KOSPI")
+    if not ks or not ks.get("daily", {}).get("dates"):
+        return [], ""
+
+    ks_dates = ks["daily"]["dates"]
+    ks_close = ks["daily"]["close"]
+    ks_ma20 = ks["daily"]["ma20"]
+    ks_w_dates = ks["weekly"]["dates"]
+    ks_w_ma60 = ks["weekly"]["ma60"]
+
+    # 코스피 일별 외국인 수급 맵 (rolling 5일 vs 20일/4 = 4주 이평)
+    f_daily = kospi_flow.get("daily") or []
+    f_dates = [r["date"] for r in f_daily]
+    f_vals = [r["foreign"] for r in f_daily]
+    r_vals = [r["retail"] for r in f_daily]
+    f5_map = {}
+    f4w_map = {}
+    r5_map = {}
+    for i, dt in enumerate(f_dates):
+        w5 = f_vals[max(0, i - 4): i + 1]
+        r5 = r_vals[max(0, i - 4): i + 1]
+        f5_map[dt] = round(sum(w5), 1)
+        r5_map[dt] = round(sum(r5), 1)
+        if i >= 19:
+            f4w_map[dt] = round(sum(f_vals[i - 19: i + 1]) / 4.0, 1)
+        else:
+            f4w_map[dt] = round(sum(f_vals[: i + 1]) / max(1.0, (i + 1) / 5.0), 1)
+
+    def _get_d(ind_id, dt):
+        it = indicators_map.get(ind_id)
+        if not it:
+            return None
+        return _lookup_prev_on_or_before(it["daily"]["dates"], it["daily"]["close"], dt)
+
+    def _get_above_60w(ind_id, dt):
+        it = indicators_map.get(ind_id)
+        if not it:
+            return None
+        p = _lookup_prev_on_or_before(it["daily"]["dates"], it["daily"]["close"], dt)
+        m60 = _lookup_prev_on_or_before(it["weekly"]["dates"], it["weekly"]["ma60"], dt)
+        if p is None or m60 is None:
+            return None
+        return p >= m60
+
+    start_idx = max(0, len(ks_dates) - max_days)
+    history = []
+
+    for idx in range(start_idx, len(ks_dates)):
+        dt = ks_dates[idx]
+        p_ks = ks_close[idx]
+        m20_ks = ks_ma20[idx]
+        m60w_ks = _lookup_prev_on_or_before(ks_w_dates, ks_w_ma60, dt)
+
+        # 20일선 연속 일수 계산
+        streak20 = 0
+        if m20_ks is not None:
+            above_now = p_ks >= m20_ks
+            for j in range(idx, -1, -1):
+                mj = ks_ma20[j]
+                if mj is None:
+                    break
+                if (ks_close[j] >= mj) == above_now:
+                    streak20 += (1 if above_now else -1)
+                else:
+                    break
+
+        sc = 50
+        # 1) 외인 수급(Q)
+        f5 = f5_map.get(dt)
+        f4w = f4w_map.get(dt)
+        r5 = r5_map.get(dt)
+        if f5 is not None and f4w is not None:
+            if f5 > f4w and f5 > 0:
+                sc += 18
+                if f5 >= th.get("foreign_weekly_strong_eok", 70000):
+                    sc += 8
+            elif f5 > 20000:
+                sc += 8
+            elif f5 < -30000:
+                sc -= 14
+            if f5 > 0 and (r5 is not None and r5 < 0):
+                sc += 4
+
+        # 2) 코스피 60주선 & 20일선
+        if m60w_ks is not None:
+            sc += (8 if p_ks >= m60w_ks else -6)
+        if streak20 >= th.get("ma20_settle_days", 3):
+            sc += 8
+        elif streak20 <= -3:
+            sc -= 8
+
+        # 3) 미증시 60주선 동조
+        nd_ab = _get_above_60w("NASDAQ", dt)
+        sp_ab = _get_above_60w("SP500", dt)
+        if nd_ab is True and sp_ab is True:
+            sc += 5
+        elif nd_ab is False and sp_ab is False:
+            sc -= 5
+
+        # 4) 환율·금리·리스크 프록시
+        fx = _get_d("USDKRW", dt)
+        if fx is not None:
+            if fx <= th.get("usdkrw_break_low", 1320):
+                sc += 6
+            elif fx >= th.get("usdkrw_break_high", 1365):
+                sc -= 10
+
+        u10 = _get_d("US10Y", dt)
+        u2 = _get_d("US2Y", dt)
+        if u10 is not None and u10 >= th.get("us10y_warn", 5.0):
+            sc -= 5
+        if u2 is not None and u2 < ffr:
+            sc += 6
+
+        orcl_p = _get_d("ORCL", dt)
+        if orcl_p is not None and orcl_p <= th.get("orcl_warn", 110):
+            sc -= (7 if orcl_p <= th.get("orcl_danger", 100) else 4)
+
+        jpy_p = _get_d("USDJPY", dt)
+        if jpy_p is not None and jpy_p >= th.get("usdjpy_warn", 158):
+            sc -= 4
+
+        btc_p = _get_d("BTC", dt)
+        if btc_p is not None and btc_p <= th.get("btc_support", 61000):
+            sc -= (7 if btc_p <= th.get("btc_danger", 50000) else 4)
+
+        vix_p = _get_d("VIX", dt)
+        if vix_p is not None:
+            if vix_p >= th.get("vix_panic", 30):
+                sc -= 6
+            elif vix_p < th.get("vix_calm_low", 18):
+                sc += 4
+
+        sc = max(0, min(100, int(round(sc))))
+        history.append({
+            "date": dt,
+            "score": sc,
+            "kospi": round(p_ks, 2),
+            "foreign_5d_eok": f5 if f5 is not None else 0.0,
+            "foreign_ma4w_eok": f4w if f4w is not None else 0.0,
+            "usdkrw": round(fx, 1) if fx is not None else None,
+            "us10y": round(u10, 3) if u10 is not None else None,
+            "vix": round(vix_p, 2) if vix_p is not None else None,
+        })
+
+    # 선행 다이버전스 진단 문구
+    div_note = "최근 시계열 누적 중"
+    if len(history) >= 6:
+        cur = history[-1]
+        ago5 = history[-6]
+        d_sc = cur["score"] - ago5["score"]
+        d_ks = ((cur["kospi"] - ago5["kospi"]) / ago5["kospi"] * 100.0) if ago5["kospi"] else 0.0
+        if d_sc >= 10 and d_ks <= 1.0:
+            div_note = f"🔥 긍정 선행 다이버전스: 최근 5거래일 지표 점수 {d_sc:+d}점 급등 (코스피 {d_ks:+.1f}%) — 주가보다 수급·지표가 먼저 돌아서는 중!"
+        elif d_sc <= -10 and d_ks >= -1.0:
+            div_note = f"🚨 경고 하방 다이버전스: 최근 5거래일 지표 점수 {d_sc:+d}점 급락 (코스피 {d_ks:+.1f}%) — 지수는 버티나 선행 지표가 먼저 꺾이는 중!"
+        elif d_sc >= 8 and d_ks > 1.0:
+            div_note = f"🟢 상승 동조 가속: 최근 5거래일 지표 점수 {d_sc:+d}점 & 코스피 {d_ks:+.1f}% 동반 개선"
+        elif d_sc <= -8 and d_ks < -1.0:
+            div_note = f"🔴 약세 동조 진행: 최근 5거래일 지표 점수 {d_sc:+d}점 & 코스피 {d_ks:+.1f}% 동반 둔화"
+        else:
+            div_note = f"⚪ 안정 동행 구간: 최근 5거래일 지표 점수 {d_sc:+d}점 (코스피 {d_ks:+.1f}%)"
+
+    return history, div_note
+
+
+def build_daily_deltas(indicators_map, kospi_flow, score_history, current_score, config):
+    """전일 대비 변화(Delta) 및 임계값·이평선 신규 전환 이벤트 자동 감지"""
+    th = config.get("thresholds", {})
+    ref = config.get("reference_rates", {})
+    ffr = ref.get("us_ffr_upper", 4.0)
+
+    prev_score = score_history[-2]["score"] if len(score_history) >= 2 else current_score
+    ago5_score = score_history[-6]["score"] if len(score_history) >= 6 else prev_score
+    score_delta_1d = current_score - prev_score
+    score_delta_5d = current_score - ago5_score
+
+    transitions = []
+
+    # 1) 외인 주간/5일 수급 4주선 교차 체크
+    if len(score_history) >= 2:
+        p_h = score_history[-2]
+        c_h = score_history[-1]
+        was_ab = p_h["foreign_5d_eok"] > p_h["foreign_ma4w_eok"]
+        now_ab = c_h["foreign_5d_eok"] > c_h["foreign_ma4w_eok"]
+        if now_ab and not was_ab:
+            transitions.append({"level": "BULL", "tag": "수급 돌파", "text": f"외국인 5일 수급({c_h['foreign_5d_eok']/10000:+.2f}조)이 4주 이평선을 신규 상향 돌파!"})
+        elif not now_ab and was_ab:
+            transitions.append({"level": "ALERT", "tag": "수급 이탈", "text": f"외국인 5일 수급({c_h['foreign_5d_eok']/10000:+.2f}조)이 4주 이평선 아래로 신규 이탈!"})
+
+    # 2) 핵심 지수·종목 20일선 신규 돌파/안착/이탈
+    for iid in ("KOSPI", "KOSDAQ", "NASDAQ", "SAMSUNG", "SKHYNIX", "SOX"):
+        it = indicators_map.get(iid)
+        if not it:
+            continue
+        m = it["metrics"]
+        st = m.get("ma20_streak", 0)
+        if st == 3:
+            transitions.append({"level": "BULL", "tag": "3일 안착", "text": f"{it['name']} 20일선 3영업일 안착 달성! (단기 반등 확정)"})
+        elif st == 1:
+            transitions.append({"level": "BULL", "tag": "20일 돌파", "text": f"{it['name']} 20일선 신규 상향 돌파 ({fmt_val(m['price'], it['decimals'], it['unit'])})"})
+        elif st == -1:
+            transitions.append({"level": "ALERT", "tag": "20일 이탈", "text": f"{it['name']} 20일선 신규 하향 이탈 ({fmt_val(m['price'], it['decimals'], it['unit'])})"})
+
+    # 3) 주요 매크로·리스크 임계값 신규 교차
+    def _check_cross(iid, level_val, label_up, label_dn, up_sev, dn_sev):
+        it = indicators_map.get(iid)
+        if not it:
+            return
+        cl = it["daily"]["close"]
+        if len(cl) < 2:
+            return
+        prev_v, cur_v = cl[-2], cl[-1]
+        if prev_v < level_val <= cur_v:
+            transitions.append({"level": up_sev, "tag": it["name"], "text": f"{it['name']} {label_up} ({fmt_val(prev_v, it['decimals'], it['unit'])} → {fmt_val(cur_v, it['decimals'], it['unit'])})"})
+        elif prev_v >= level_val > cur_v:
+            transitions.append({"level": dn_sev, "tag": it["name"], "text": f"{it['name']} {label_dn} ({fmt_val(prev_v, it['decimals'], it['unit'])} → {fmt_val(cur_v, it['decimals'], it['unit'])})"})
+
+    _check_cross("USDKRW", th.get("usdkrw_break_low", 1320), "1,320원 반등 복귀", "1,320원 하향 돌파(원화강세)", "WATCH", "BULL")
+    _check_cross("USDKRW", th.get("usdkrw_break_high", 1365), "1,365원 상향 돌파 경보!", "1,365원 하회 진정", "ALERT", "BULL")
+    _check_cross("US10Y", th.get("us10y_warn", 5.0), "5.0% 상향 돌파 경보!", "5.0% 하회 복귀", "ALERT", "BULL")
+    _check_cross("US2Y", ffr, "연준 기준금리 상회", "연준 기준금리 하향 돌파(롱 공식 충족!)", "WATCH", "BULL")
+    _check_cross("ORCL", th.get("orcl_danger", 100), "$100 회복", "$100 지지 붕괴 경보!", "BULL", "ALERT")
+    _check_cross("ORCL", th.get("orcl_warn", 110), "$110 회복", "$110 하회 경계 진입", "BULL", "WATCH")
+    _check_cross("USDJPY", th.get("usdjpy_warn", 158), "158엔 마지노선 상향 돌파!", "158엔 하회 진정", "ALERT", "BULL")
+    _check_cross("BTC", th.get("btc_support", 61000), "$61k 회복", "$61k 지지 하향 이탈", "BULL", "WATCH")
+    _check_cross("BTC", th.get("btc_danger", 50000), "$50k 회복", "$50k 붕괴 경보!", "BULL", "ALERT")
+    _check_cross("SAMSUNG", th.get("samsung_box_top", 200000), "20만원 상단 도달(익절 검토)", "20만원 하회(박스권 복귀)", "WATCH", "NEUTRAL")
+    _check_cross("SKHYNIX", th.get("skhynix_dip_buy", 1000000), "100만원 회복", "100만원 하회(급락 매수 대기)", "BULL", "WATCH")
+    _check_cross("VIX", th.get("vix_rebound_watch", 20), "VIX 20 상향 돌파(변동성 확대)", "VIX 20 하향 진입(18~20 반등 경계)", "ALERT", "WATCH")
+    _check_cross("VIX", th.get("vix_panic", 30), "VIX 30+ 패닉 진입!", "VIX 30 하회(패닉 진정)", "ALERT", "BULL")
+
+    # 4) 일간 변동폭 상위/하위 Top Movers
+    movers = []
+    for iid, it in indicators_map.items():
+        m = it["metrics"]
+        movers.append({
+            "id": iid,
+            "name": it["name"],
+            "price": fmt_val(m["price"], it["decimals"], it["unit"]),
+            "change_1d_pct": m["change_1d_pct"],
+            "change_1w_pct": m["change_1w_pct"],
+        })
+    movers.sort(key=lambda x: x["change_1d_pct"], reverse=True)
+    top_up = movers[:3]
+    top_dn = list(reversed(movers[-3:]))
+
+    return {
+        "prev_score": prev_score,
+        "score_delta_1d": score_delta_1d,
+        "score_delta_5d": score_delta_5d,
+        "transitions": transitions,
+        "top_up": top_up,
+        "top_down": top_dn,
+    }
+
+
+def build_action_signal(score, kospi, kospi_flow, risk_alerts, indicators_map, config):
+    """🚦 매수·매도 행동 신호등 + 구체적 매수/매도 트리거 조건 생성"""
+    th = config.get("thresholds", {})
+    ks_p = kospi.get("price") or 0
+    ks_60w = kospi.get("ma60_w")
+    ks_20d = kospi.get("ma20_d")
+    ks_bull = bool(kospi.get("above_60w"))
+    f_ab = kospi_flow.get("above_ma4", False)
+    f_wk = (kospi_flow.get("latest_week") or {}).get("foreign", 0.0)
+    f_ma4 = (kospi_flow.get("latest_week") or {}).get("foreign_ma4") or 0.0
+    vix_p = (indicators_map.get("VIX", {}).get("metrics") or {}).get("price", 20.0)
+    usdkrw_p = (indicators_map.get("USDKRW", {}).get("metrics") or {}).get("price", 1350.0)
+    orcl_p = (indicators_map.get("ORCL", {}).get("metrics") or {}).get("price", 120.0)
+    alert_cnt = sum(1 for a in risk_alerts if a.get("level") == "ALERT")
+
+    if score >= 68 and ks_bull and f_ab:
+        code = "BUY_TREND"
+        badge = "🟢 추세 매수 · 홀딩 우위"
+        color = "emerald"
+        summary = "외국인 수급(4주선↑)과 코스피 60주선 강세 레짐이 일치합니다. 조정 시 비중 유지·홀딩 관점 우위."
+    elif (f_ab and f_wk > 0 and score >= 52) or score >= 58:
+        code = "TACTICAL_BUY_TRIM"
+        badge = "🟡 단기 반등 대응 · 급등 시 분할익절('48 48')"
+        color = "sky"
+        summary = (
+            f"외국인 복귀({f_wk/10000:+.2f}조)로 단기 반등 모멘텀이 살아있으나 "
+            f"{'60주선 하회(약세 레짐) 구간이므로' if not ks_bull else '글로벌 경보가 혼재되어'} 추격 매수보다 조정 분할매수 + 급등(+5~8%) 분할익절 권장."
+        )
+    elif vix_p >= th.get("vix_panic", 30):
+        code = "PANIC_STAGED_BUY"
+        badge = "🟠 패닉 투매 레이더 · 현금 방어선 내 분할매수"
+        color = "amber"
+        summary = f"VIX {vix_p:.1f}(30+ 패닉 구간). 현금 최소 방어선을 지키면서 우량주·지수 -5~7% 급락 시 소액 분할매수만 검토."
+    elif score >= 42 and alert_cnt <= 1:
+        code = "WAIT_WATCH"
+        badge = "🟠 관망 · 방향 확인 후 대응"
+        color = "amber"
+        summary = "수급과 매크로 방향성이 혼조 상태입니다. 섣부른 베팅보다 외국인 4주선·환율 분기 돌파 확인 후 진입."
+    else:
+        code = "DEFEND_SELL"
+        badge = "🔴 방어 · 현금 비중 확대 (매도 검토)"
+        color = "rose"
+        summary = "외국인 수급 약화 및 글로벌 리스크 경보 우세. 신규 매수 중단, 반등 시 비중 축소로 현금 실탄 사수."
+
+    # 구체적 매수 / 매도 트리거 3줄씩
+    gap_60w = ((ks_60w - ks_p) / ks_p * 100.0) if (ks_60w and ks_p) else None
+    buy_triggers = [
+        f"강세장 추세 진입: 코스피 60주선({ks_60w:,.0f}pt) 상향 안착 시 (현재 {ks_p:,.0f}pt, 격차 {gap_60w:+.1f}%)" if gap_60w is not None else "코스피 60주선 상향 안착 확인",
+        f"수급 확인 매수: 외인 주간 순매수({f_wk/10000:+.2f}조) 4주선({f_ma4/10000:+.2f}조) 상회 유지 + 일봉 조정({'-5~7%' if vix_p>=25 else '-3~4%'}) 시 장 후반 분할매수",
+        f"환율·금리 우호 전환: 원/달러 1,320원 하향 안착(현재 {usdkrw_p:,.1f}원) 또는 미2Y < 연준 기준금리 진입 시 비중 확대"
+    ]
+    sell_triggers = [
+        f"즉시 뷰 하향(비중 축소): 외인 주간 순매수가 4주선({f_ma4/10000:+.2f}조) 아래로 재이탈 또는 대규모 매도 출회 시",
+        f"단기 차익실현('48 48'): 60주선 아래 반등장에서 주간 급등(+5~8%) 또는 코스피 20일선({ks_20d:,.0f}pt) 재이탈 시 분할 현금화" if ks_20d else "단기 급등(+5~8%) 시 분할 익절",
+        f"글로벌 쇼크 경보: 원/달러 1,365원 돌파(현재 {usdkrw_p:,.1f}원) · 오라클 $100 이탈(현재 ${orcl_p:.1f}) · 비트코인 $50k 붕괴 시 방어 전환"
+    ]
+
+    return {
+        "code": code,
+        "badge": badge,
+        "color": color,
+        "summary": summary,
+        "buy_triggers": buy_triggers,
+        "sell_triggers": sell_triggers,
+    }
+
+
 # =============================================================================
 # 4. 종합 시장 진단 · 「논란 종결표」 · 교차 비교 · 반꿀이 대응 전략
 # =============================================================================
@@ -1304,6 +1653,14 @@ def build_market_synthesis(indicators_map, kospi_flow, kosdaq_flow, config):
         "bok_base_rate": ref.get("bok_base_rate", 2.75),
     }
 
+    # 5) 90일 선행 추이 백필 + 전일 대비 변화(Delta) + 매수·매도 행동 신호등
+    score_history, divergence_note = compute_score_history(indicators_map, kospi_flow, config, max_days=90)
+    # 마지막(오늘) 점수를 오늘 종합 점수와 정확히 일치시킴
+    if score_history:
+        score_history[-1]["score"] = score
+    deltas = build_daily_deltas(indicators_map, kospi_flow, score_history, score, config)
+    action_signal = build_action_signal(score, kospi, kospi_flow, risk_alerts, indicators_map, config)
+
     return {
         "score": score,
         "tone_code": tone_code,
@@ -1313,6 +1670,10 @@ def build_market_synthesis(indicators_map, kospi_flow, kosdaq_flow, config):
         "bankkul_equity_pct": bankkul_equity_pct,
         "bankkul_cash_pct": 100 - bankkul_equity_pct,
         "dip_buy_band": dip_buy_band,
+        "action_signal": action_signal,
+        "deltas": deltas,
+        "score_history": score_history,
+        "divergence_note": divergence_note,
         "key_signals": key_signals,
         "risk_alerts": risk_alerts,
         "verdict_table": verdict_table,
@@ -1338,7 +1699,13 @@ def build_telegram_report(payload, now_str, dashboard_url):
     syn = payload["synthesis"]
     kf = payload["investor_flows"]["KOSPI"]
     ind = payload["indicators"]
+    act = syn.get("action_signal") or {}
+    dl = syn.get("deltas") or {}
     div = "━━━━━━━━━━━━━━━━━━"
+
+    kst_now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)
+    is_sunday = (kst_now.weekday() == 6)
+    report_tag = "주봉 확정판 · 차주 전략" if is_sunday else "애프터마켓 마감 일일 리포트"
 
     lw = kf.get("latest_week") or {}
     ld = kf.get("latest_day") or {}
@@ -1347,12 +1714,31 @@ def build_telegram_report(payload, now_str, dashboard_url):
     f_day_eok = ld.get("foreign", 0.0)
     r_day_eok = ld.get("retail", 0.0)
     i_day_eok = ld.get("inst", 0.0)
+    d1 = dl.get("score_delta_1d", 0)
+    d5 = dl.get("score_delta_5d", 0)
 
     lines = [
-        "🧭 *[지표추적자 일일 리포트]*",
+        f"🧭 *[지표추적자 — {report_tag}]*",
         f"⏰ {now_str} KST",
-        f"📌 *종합 톤*: *{syn['tone_label']}* (점수 {syn['score']}/100)",
-        f"💬 _{syn['headline']}_",
+        f"🚦 *행동 신호*: *{act.get('badge', syn['tone_label'])}*",
+        f"📌 *종합 점수*: *{syn['score']}/100* (전일대비 {d1:+d}점 / 5일 {d5:+d}점)",
+        f"💬 _{act.get('summary', syn['headline'])}_",
+        div,
+    ]
+
+    # 어제 대비 변곡점 / 주요 변화 (최상단 배치!)
+    trans = dl.get("transitions") or []
+    lines.append("⚡ *[어제 대비 변화 & 신규 변곡점]*")
+    if trans:
+        for tr in trans[:5]:
+            ic = "🔥" if tr["level"] == "BULL" else ("🚨" if tr["level"] == "ALERT" else "🔔")
+            lines.append(f"{ic} {tr['text']}")
+    else:
+        lines.append("• 주요 임계값·이평선 신규 돌파/이탈 없음 (기존 추세 유지)")
+    if syn.get("divergence_note"):
+        lines.append(f"• {syn['divergence_note']}")
+
+    lines.extend([
         div,
         "📊 *[① 최우선 Q-지표: 코스피 수급 (KRX+NXT)]*",
         f"• 일간({ld.get('date','-')}): 외인 *{f_day_eok:+,.0f}억* | 개인 {r_day_eok:+,.0f}억 | 기관 {i_day_eok:+,.0f}억",
@@ -1360,7 +1746,7 @@ def build_telegram_report(payload, now_str, dashboard_url):
         f"• 연속 흐름: 외인 *{kf.get('streak_days', 0):+d}영업일* | 최근 5일 {kf.get('last5_foreign', 0)/10000:+.2f}조",
         div,
         "⚖️ *[② 논란 종결표 (추세·모멘텀 종합)]*",
-    ]
+    ])
 
     for row in syn.get("verdict_table", []):
         item_meta = ind.get(row["id"], {})
