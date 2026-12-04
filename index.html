@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>지표추적자 · 실시간 매크로 &amp; 수급 대시보드</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js';document.head.appendChild(s);"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script>
         tailwind.config = {
@@ -710,9 +710,11 @@
     <!-- Toast -->
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900/95 border border-sky-500/40 text-xs font-semibold text-sky-200 shadow-xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
 
-    <!-- Local file:// fallback data -->
-    <script src="./indicator_data.js"></script>
     <script>
+        // Cap DPR for smooth mobile/Telegram WebView rendering without VRAM spikes
+        if (window.Chart && Chart.defaults) {
+            Chart.defaults.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        }
         // =====================================================================
         // Global State
         // =====================================================================
@@ -726,11 +728,12 @@
         let crossRange = 120;
         let tableSort = 'slide';
 
-        // Chart.js instances registry
+        // Chart.js instances registry + Lazy IntersectionObserver
         let scoreHistInst = null;
         let histState = { right: 'kospi', days: 90 };
         let flowChartInst = null;
         let cardCharts = {};
+        let cardObserver = null;
         let crossCharts = {};
         let modalPriceInst = null;
         let modalMacdInst = null;
@@ -1632,11 +1635,39 @@
                 `;
             }).join('');
 
-            // Render Chart.js onto each canvas
-            allRenderedIds.forEach(id => drawSingleCardChart(id));
+            // Lazy-render charts as cards approach viewport (instant mobile/Telegram WebView load!)
+            if (cardObserver) { cardObserver.disconnect(); cardObserver = null; }
+            if ('IntersectionObserver' in window) {
+                cardObserver = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            const cid = entry.target.dataset.chartId;
+                            if (cid && !cardCharts[cid]) {
+                                drawSingleCardChart(cid);
+                            }
+                            cardObserver.unobserve(entry.target);
+                        }
+                    });
+                }, { rootMargin: '450px 0px' });
+
+                allRenderedIds.forEach((id, idx) => {
+                    const el = document.getElementById(`chart-${id}`);
+                    if (!el) return;
+                    el.dataset.chartId = id;
+                    if (idx < 4) {
+                        drawSingleCardChart(id);
+                    } else {
+                        cardObserver.observe(el);
+                    }
+                });
+            } else {
+                allRenderedIds.forEach(id => drawSingleCardChart(id));
+            }
         }
 
         function drawSingleCardChart(id) {
+            if (!window.Chart) return;
+            try {
             const it = (currentData?.indicators || {})[id];
             if (!it) return;
             const canvas = document.getElementById(`chart-${id}`);
@@ -1682,6 +1713,9 @@
                     }
                 }
             });
+            } catch (err) {
+                console.error('Chart render error:', id, err);
+            }
         }
 
         function toggleCardTf(id) {
@@ -2067,17 +2101,40 @@
             });
         }
 
-        async function manualRefresh() {
+        function waitForChartJs(maxMs = 4000) {
+            return new Promise((resolve) => {
+                if (window.Chart) {
+                    if (Chart.defaults) Chart.defaults.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+                    return resolve(true);
+                }
+                const t0 = Date.now();
+                const iv = setInterval(() => {
+                    if (window.Chart) {
+                        clearInterval(iv);
+                        if (Chart.defaults) Chart.defaults.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+                        resolve(true);
+                    } else if (Date.now() - t0 > maxMs) {
+                        clearInterval(iv);
+                        resolve(false);
+                    }
+                }, 80);
+            });
+        }
+
+        async function manualRefresh(silent = false) {
             const icon = document.getElementById('refresh-icon');
             if (icon) icon.classList.add('fa-spin');
+            await waitForChartJs();
             try {
                 if (window.location.protocol !== 'file:') {
                     const res = await fetch('./indicator_data.json?t=' + Date.now(), { cache: 'no-store' });
                     if (res.ok) {
                         const fresh = await res.json();
                         renderAll(fresh);
-                        triggerPulse();
-                        showToast(`최신 지표 갱신 완료 (${fresh.updated_at || ''})`);
+                        if (!silent) {
+                            triggerPulse();
+                            showToast(`최신 지표 갱신 완료 (${fresh.updated_at || ''})`);
+                        }
                         if (icon) icon.classList.remove('fa-spin');
                         return;
                     }
@@ -2089,10 +2146,13 @@
             const scriptFresh = await loadLocalScriptData();
             if (scriptFresh) {
                 renderAll(scriptFresh);
-                triggerPulse();
-                showToast(`로컬 최신 데이터 반영 완료 (${scriptFresh.updated_at || ''})`);
+                if (!silent) {
+                    triggerPulse();
+                    showToast(`로컬 최신 데이터 반영 완료 (${scriptFresh.updated_at || ''})`);
+                }
             } else {
-                showToast('indicator_data.js 파일이 없습니다. refresh_data.bat를 먼저 실행해 주세요.');
+                document.getElementById('sync-time-sub').textContent = '데이터 로드 실패 — 새로고침을 눌러주세요';
+                showToast('데이터를 불러오지 못했습니다. 새로고침해 주세요.');
             }
             if (icon) icon.classList.remove('fa-spin');
         }
@@ -2105,12 +2165,18 @@
         });
 
         window.addEventListener('DOMContentLoaded', () => {
-            if (currentData) renderAll(currentData);
             const hash = (window.location.hash || '').replace('#', '');
             if (['briefing', 'charts', 'cross', 'table'].includes(hash)) {
-                switchMainTab(hash);
+                activeMainTab = hash;
+                ['briefing', 'charts', 'cross', 'table'].forEach(t => {
+                    document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== hash);
+                    const btn = document.getElementById(`main-tab-${t}`);
+                    btn.className = t === hash
+                        ? 'h-10 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-sky-500 text-white shadow'
+                        : 'h-10 rounded-xl text-[11px] sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200';
+                });
             }
-            manualRefresh();
+            manualRefresh(true);
         });
     </script>
 </body>
