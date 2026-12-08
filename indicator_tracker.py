@@ -1771,108 +1771,72 @@ def fmt_val(val, decimals=2, unit=""):
 
 
 def build_telegram_report(payload, now_str, dashboard_url):
+    """대시보드 확인용 초압축 결과 요약 리포트 (핵심 결론 + 대시보드 바로가기)"""
     syn = payload["synthesis"]
     kf = payload["investor_flows"]["KOSPI"]
     ind = payload["indicators"]
     act = syn.get("action_signal") or {}
     dl = syn.get("deltas") or {}
-    div = "━━━━━━━━━━━━━━━━━━"
 
     kst_now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)
-    is_sunday = (kst_now.weekday() == 6)
-    report_tag = "주봉 확정판 · 차주 전략" if is_sunday else "애프터마켓 마감 일일 리포트"
+    tag = " [주봉확정]" if kst_now.weekday() == 6 else ""
 
-    lw = kf.get("latest_week") or {}
     ld = kf.get("latest_day") or {}
-    f_wk_jo = lw.get("foreign", 0.0) / 10000.0
-    f_ma4_jo = (lw.get("foreign_ma4") or 0.0) / 10000.0
     f_day_eok = ld.get("foreign", 0.0)
-    r_day_eok = ld.get("retail", 0.0)
-    i_day_eok = ld.get("inst", 0.0)
+    ma4_txt = "4주↑" if kf.get("above_ma4") else "4주↓"
     d1 = dl.get("score_delta_1d", 0)
     d5 = dl.get("score_delta_5d", 0)
 
+    def _m(key):
+        return (ind.get(key) or {}).get("metrics") or {}
+
+    ks, nq = _m("KOSPI"), _m("NASDAQ")
+    fx, us10y, vix = _m("USDKRW"), _m("US10Y"), _m("VIX")
+
+    market_parts = []
+    if ks.get("price") is not None:
+        market_parts.append(f"코스피 *{ks['price']:,.0f}* ({ks.get('change_1d_pct', 0):+.1f}%)")
+    if nq.get("price") is not None:
+        market_parts.append(f"나스닥 *{nq['price']:,.0f}* ({nq.get('change_1d_pct', 0):+.1f}%)")
+    market_parts.append(f"외인 *{f_day_eok:+,.0f}억*({ma4_txt})")
+
+    macro_parts = []
+    if fx.get("price") is not None:
+        macro_parts.append(f"환율 *{fx['price']:,.0f}*")
+    if us10y.get("price") is not None:
+        macro_parts.append(f"미10Y *{us10y['price']:.2f}%*")
+    if vix.get("price") is not None:
+        macro_parts.append(f"VIX *{vix['price']:.1f}*")
+
     lines = [
-        f"🧭 *[지표추적자 — {report_tag}]*",
-        f"⏰ {now_str} KST",
-        f"🚦 *행동 신호*: *{act.get('badge', syn['tone_label'])}*",
-        f"📌 *종합 점수*: *{syn['score']}/100* (전일대비 {d1:+d}점 / 5일 {d5:+d}점)",
-        f"💬 _{act.get('summary', syn['headline'])}_",
-        div,
+        f"🧭 *지표추적자{tag}* ({now_str})",
+        f"🚦 *{act.get('badge', syn['tone_label'])}*",
+        f"📌 점수 *{syn['score']}/100* ({d1:+d} / 5일 {d5:+d}) · 비중 *주식 {syn['bankkul_equity_pct']}% : 현금 {syn['bankkul_cash_pct']}%*",
+        f"📊 {' · '.join(market_parts)}",
     ]
+    if macro_parts:
+        lines.append(f"🌐 {' · '.join(macro_parts)}")
 
-    # 어제 대비 변곡점 / 주요 변화 (최상단 배치!)
-    trans = dl.get("transitions") or []
-    lines.append("⚡ *[어제 대비 변화 & 신규 변곡점]*")
-    if trans:
-        for tr in trans[:5]:
-            ic = "🔥" if tr["level"] == "BULL" else ("🚨" if tr["level"] == "ALERT" else "🔔")
-            lines.append(f"{ic} {tr['text']}")
+    alerts = syn.get("risk_alerts") or []
+    if alerts:
+        tags = ", ".join(al.get("tag", "") for al in alerts[:5] if al.get("tag"))
+        lines.append(f"🚨 경보({len(alerts)}): {tags}")
     else:
-        lines.append("• 주요 임계값·이평선 신규 돌파/이탈 없음 (기존 추세 유지)")
-    if syn.get("divergence_note"):
-        lines.append(f"• {syn['divergence_note']}")
+        lines.append("✅ 주요 리스크 경보 없음")
 
-    lines.extend([
-        div,
-        "📊 *[① 최우선 Q-지표: 코스피 수급 (KRX+NXT)]*",
-        f"• 일간({ld.get('date','-')}): 외인 *{f_day_eok:+,.0f}억* | 개인 {r_day_eok:+,.0f}억 | 기관 {i_day_eok:+,.0f}억",
-        f"• 주간 외인: *{f_wk_jo:+.2f}조* vs 4주이평 *{f_ma4_jo:+.2f}조* ({'🟢 4주선 돌파' if kf.get('above_ma4') else '🔴 4주선 하회'})",
-        f"• 연속 흐름: 외인 *{kf.get('streak_days', 0):+d}영업일* | 최근 5일 {kf.get('last5_foreign', 0)/10000:+.2f}조",
-        div,
-        "⚖️ *[② 논란 종결표 (추세·모멘텀 종합)]*",
-    ])
+    trans = dl.get("transitions") or []
+    if trans:
+        short_trans = [tr["text"].split(" (")[0] for tr in trans[:2]]
+        extra = f" 외 {len(trans) - 2}건" if len(trans) > 2 else ""
+        lines.append(f"⚡ 변곡: {' · '.join(short_trans)}{extra}")
 
-    for row in syn.get("verdict_table", []):
-        item_meta = ind.get(row["id"], {})
-        p_disp = fmt_val(row["price"], item_meta.get("decimals", 2), item_meta.get("unit", ""))
-        lines.append(
-            f"• *{row['name']}*: {p_disp} ({row['change_1d_pct']:+.2f}% / 주간 {row['change_1w_pct']:+.1f}%) → *{row['direction']}* [{row['regime']}, {row['momentum']}]"
-        )
-
-    lines.append(div)
-    lines.append("🌐 *[③ 매크로 코어 · 글로벌 리스크 스캔]*")
-
-    macro_ids = ["USDKRW", "US10Y", "US2Y", "KR3Y", "WTI", "USDJPY", "ORCL", "JP30Y", "GOLD", "USDIDR", "SOFTBANK", "BTC", "SOX", "VIX"]
-    icon_map = {"BULL": "🟢", "NEUTRAL": "⚪", "WATCH": "🟡", "BEAR": "🟠", "ALERT": "🔴"}
-    for mid in macro_ids:
-        item = ind.get(mid)
-        if not item:
-            continue
-        m = item["metrics"]
-        ic = icon_map.get(m["status"], "⚪")
-        p_str = fmt_val(m["price"], item["decimals"], item["unit"])
-        badge_str = f" [{m['badges'][0]}]" if m.get("badges") else ""
-        lines.append(f"{ic} *{item['name']}*: {p_str} ({m['change_1d_pct']:+.2f}% / 1W {m['change_1w_pct']:+.1f}%){badge_str}")
-
-    if syn.get("risk_alerts"):
-        lines.append(div)
-        lines.append("🚨 *[④ 핵심 경보 & 리스크 체크]*")
-        for al in syn["risk_alerts"][:5]:
-            lines.append(f"• *[{al['tag']}]* {al['title']}")
-
-    lines.append(div)
-    lines.append("🎯 *[⑤ 대응 전략 (반꿀이 모델)]*")
-    lines.append(f"• 권장 비중: *주식 {syn['bankkul_equity_pct']}% : 현금 {syn['bankkul_cash_pct']}%*")
-    lines.append(f"• 분할매수 낙폭 기준: *{syn['dip_buy_band']}* (VIX 연동)")
-    for b in syn["strategy_bullets"][2:4]:
-        lines.append(f"• {b}")
-
-    news_list = payload.get("news", {}).get("macro", [])[:3]
-    if news_list:
-        lines.append(div)
-        lines.append("📰 *[주요 매크로 뉴스]*")
-        for n in news_list:
-            lines.append(f"• {n['title']}")
-
-    lines.append(div)
-    lines.append("📱 *[실시간 지표추적 대시보드 (21개 차트)]*")
-    lines.append(f"👉 [대시보드 열기]({dashboard_url})")
+    if dashboard_url:
+        lines.append(f"👉 [대시보드 열기]({dashboard_url})")
     return "\n".join(lines)
 
 
-def send_telegram_message(token, chat_id, text):
-    """텔레그램 텍스트 메시지 전송 (4096자 초과 시 안전 분할)"""
+def send_telegram_message(token, chat_id, text, dashboard_url=None):
+    """텔레그램 텍스트 메시지 전송 (4096자 초과 시 안전 분할 + 대시보드 바로가기 버튼)"""
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     chunks = []
     cur = ""
@@ -1886,12 +1850,17 @@ def send_telegram_message(token, chat_id, text):
         chunks.append(cur)
 
     for idx, chunk in enumerate(chunks):
-        payload = json.dumps({
+        body = {
             "chat_id": chat_id,
             "text": chunk,
             "parse_mode": "Markdown",
             "disable_web_page_preview": True,
-        }).encode("utf-8")
+        }
+        if idx == len(chunks) - 1 and dashboard_url and dashboard_url.startswith(("http://", "https://")):
+            body["reply_markup"] = {
+                "inline_keyboard": [[{"text": "📱 실시간 대시보드 열기", "url": dashboard_url}]]
+            }
+        payload = json.dumps(body).encode("utf-8")
         req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=10) as res:
@@ -2120,7 +2089,7 @@ def main():
     telegram_token = os.environ.get("TELEGRAM_TOKEN")
     telegram_chat_id = os.environ.get("TELEGRAM_CHAT_ID")
     if telegram_token and telegram_chat_id:
-        send_telegram_message(telegram_token, telegram_chat_id, msg_text)
+        send_telegram_message(telegram_token, telegram_chat_id, msg_text, dashboard_url=config.get("dashboard_url", ""))
     else:
         print("[안내] TELEGRAM_TOKEN 및 TELEGRAM_CHAT_ID 환경변수가 설정되지 않아 콘솔 출력만 진행했습니다.")
 
